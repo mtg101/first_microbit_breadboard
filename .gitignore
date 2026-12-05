@@ -1,0 +1,15 @@
+# Python leftovers
+__pycache__/
+*.pyc
+
+# Editor and OS clutter
+.vscode/settings.json
+Thumbs.db
+desktop.ini
+
+# Fritzing backups and autosaves (the .fzz itself IS committed)
+*.fzz.bak
+*.fz.bak
+
+# Things Claude has moved out of the project, for Russell to delete by hand (never committed)
+_to_delete/

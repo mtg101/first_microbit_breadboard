@@ -1,0 +1,13 @@
+# Text files are stored with LF line endings in git; Windows checkouts get CRLF.
+* text=auto
+
+# Windows batch files must keep CRLF or cmd.exe can misread them
+*.bat text eol=crlf
+
+# Binary files: never touch line endings, never try to diff
+*.fzz binary
+*.fzpz binary
+*.png binary
+
+# micro:bit .hex files are text, but huge and machine-made: don't show diffs
+*.hex text -diff
