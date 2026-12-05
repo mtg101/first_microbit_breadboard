@@ -27,7 +27,22 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 - [ ] The LEDs react to sound, from the micro:bit's microphone.
 - [ ] Moving patterns (a chaser, a twinkle), different on each strip.
 
-## 4. Decide: how should MakeCode versions be made from now on?
+## 4. OLED screen (I2C)
+
+A small OLED screen on the micro:bit's I2C pins: no Pico needed, and the class can use it too. Russell already
+has several: SSD1306 I2C modules, the cheap standard ones.
+
+- [ ] Check its size (128×64 or 128×32) and its pin order (some swap VCC and GND).
+- [ ] A new project, `oled.md`: VCC → 3V, GND → 0V, SCL → pin 19, SDA → pin 20 (the two pins on their own at the
+      breakout's right-hand end). An OLED part for `tools/draw_breadboard.py`.
+- [ ] First program: `i2c.scan()` to find the screen (usually address `0x3C`), then text on it.
+- [ ] MicroPython: micro:bit MicroPython has no screen driver, so a small SSD1306 one of our own (or the
+      community `ssd1306` module). A good look at how I2C works: bytes go to the screen, pixels light.
+- [ ] MakeCode: the OLED extension (Tinkertanker's SSD1306): "show string", "show number", lines, a bar.
+      `tools/make_mkcd.py` to add it, like NeoPixel.
+- [ ] Then with the strips: show each strip's pattern, and a sound-level bar for the microphone idea.
+
+## 5. Decide: how should MakeCode versions be made from now on?
 
 - [ ] **Which is the master copy?**
   - **MicroPython is the master** (as now): write `micropython/*.py`, then translate. Needs a translator (below).
@@ -46,7 +61,7 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
   - MakeCode can import a project from a GitHub repo (Import → Import URL) if it holds `pxt.json` + `main.ts`.
     Not tried.
 
-## 5. For the class
+## 6. For the class
 
 - [ ] A short student sheet per project: the picture, the parts list, what to try changing. (The project pages
       have most of it already.)
