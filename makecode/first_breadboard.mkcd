@@ -1,8 +1,0 @@
-{
-  "meta": {
-    "cloudId": "pxt/microbit",
-    "editor": "pyprj",
-    "name": "first breadboard"
-  },
-  "source": "{\n  \"main.py\": \"# First breadboard: the MakeCode version of main.py, for students to see as Blocks.\\n# Paste this into a new MakeCode project's Python tab, then switch to Blocks.\\n#\\n# What it does:\\n#   - shows a heart\\n#   - button A: shows an arrow pointing right for half a second, sends \\\"Button A\\\"\\n#     to the computer, then shows the heart again\\n#   - while button B is held: the LED on the breadboard (pin 2) is on\\n\\ndef on_button_pressed_a():\\n    basic.show_arrow(ArrowNames.EAST)\\n    serial.write_line(\\\"Button A\\\")\\n    basic.pause(500)\\n    basic.show_icon(IconNames.HEART)\\ninput.on_button_pressed(Button.A, on_button_pressed_a)\\n\\ndef on_forever():\\n    if input.button_is_pressed(Button.B):\\n        pins.digital_write_pin(DigitalPin.P2, 1)\\n    else:\\n        pins.digital_write_pin(DigitalPin.P2, 0)\\nbasic.forever(on_forever)\\n\\nbasic.show_icon(IconNames.HEART)\\n\",\n  \"main.ts\": \"\",\n  \"main.blocks\": \"\",\n  \"README.md\": \"\",\n  \"pxt.json\": \"{\\n    \\\"name\\\": \\\"first breadboard\\\",\\n    \\\"description\\\": \\\"\\\",\\n    \\\"dependencies\\\": {\\n        \\\"core\\\": \\\"*\\\",\\n        \\\"radio\\\": \\\"*\\\",\\n        \\\"microphone\\\": \\\"*\\\"\\n    },\\n    \\\"files\\\": [\\n        \\\"main.blocks\\\",\\n        \\\"main.ts\\\",\\n        \\\"README.md\\\",\\n        \\\"main.py\\\"\\n    ],\\n    \\\"preferredEditor\\\": \\\"pyprj\\\"\\n}\"\n}"
-}

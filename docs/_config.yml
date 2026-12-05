@@ -1,0 +1,6 @@
+title: First micro:bit breadboard
+description: Devlog for learning MicroPython on the BBC micro:bit, with circuits on a breadboard, turned into MakeCode Blocks for a coding club.
+theme: minima
+markdown: kramdown
+exclude:
+  - README.md

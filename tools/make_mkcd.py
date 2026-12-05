@@ -15,6 +15,9 @@ as plain JSON. So we write plain JSON, shaped like this:
     }
 
 "editor": "pyprj" means "a Python project": MakeCode makes main.ts and the blocks from main.py itself.
+Extensions: if the program uses one we know (see EXTENSIONS), it's added to the project's dependencies, the same
+as clicking Extensions in MakeCode and picking it.
+
 Plain Python 3, nothing to install.
 """
 
@@ -22,13 +25,22 @@ import json
 import sys
 from pathlib import Path
 
+# MakeCode extensions: what the program's code starts with -> (name, where MakeCode gets it from).
+EXTENSIONS = {
+    "neopixel.": ("neopixel", "github:microsoft/pxt-neopixel#v0.7.6"),
+}
+
 
 def make_mkcd(py_path: Path, name: str) -> dict:
     program = py_path.read_text(encoding="utf-8")
+    dependencies = {"core": "*", "radio": "*", "microphone": "*"}
+    for used, (ext_name, source) in EXTENSIONS.items():
+        if used in program:
+            dependencies[ext_name] = source
     pxt_json = {
         "name": name,
         "description": "",
-        "dependencies": {"core": "*", "radio": "*", "microphone": "*"},
+        "dependencies": dependencies,
         "files": ["main.blocks", "main.ts", "README.md", "main.py"],
         "preferredEditor": "pyprj",
     }

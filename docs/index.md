@@ -1,0 +1,108 @@
+---
+layout: default
+title: Devlog
+---
+
+# Devlog
+
+Notes on [First micro:bit breadboard](https://github.com/mtg101/first_microbit_breadboard): learning MicroPython
+on the BBC micro:bit in VS Code, with circuits on a breadboard, and turning it into MakeCode Blocks for the
+coding club. Newest first. Pictures go in `docs/media/`.
+
+<!-- New entries go at the top, under this line. Template:
+
+## YYYY-MM-DD: Short title
+
+What changed, what was learned, what's next.
+
+![caption](media/YYYY-MM-DD-name.webp)
+-->
+
+## 2026-12-05: LED strips, on paper
+
+![The LED strips breadboard: two strips of 8 LEDs below the breadboard, data from pins 1 and 8 through 330 ohm resistors, power from the 3V pin](media/2026-12-05-strips-diagram.webp)
+
+Next on the breadboard: a metre of WS2812B LED strip ("NeoPixels": every LED any colour, one data wire for
+the whole strip), 30 LEDs, cut into two pieces of 8 to show two strips doing different things at once. It's
+designed, drawn and coded; not built yet.
+
+- **Pins 1 and 8 for the data.** Pins 3, 4, 6, 7 and 10 drive the micro:bit's own display, 5 and 11 are the
+  buttons, 2 is the LED, and pin 0 also carries the V2's sound. A 330 Ω resistor on each data wire protects
+  the first LED.
+- **Powered from the 3V pin, so kept dim.** One WS2812B at full white wants about 60 mA; 16 of them would want
+  nearly an amp, and the 3V pin gives roughly 200 mA. At 32 out of 255 brightness, 16 LEDs stay under about
+  120 mA even all white. WS2812B strips are made for 5V but run at 3V, a little dimmer, and then the
+  micro:bit's 3V data signal is strong enough for them.
+- **The program:** A steps strip 1 through red, green, blue, rainbow and off, B does the same for strip 2,
+  and touching the logo (V2's gold oval) lights the LED on pin 2. The breadboard buttons still work as A and B.
+- **MakeCode needs an extension for NeoPixels,** so `tools/make_mkcd.py` now adds it to the project when a
+  program uses `neopixel.`: importing the `.mkcd` brings it in with no clicking.
+- **Two versions now.** The LED-and-buttons setup (what's built, and in the photo) and the strips version each
+  have a page ([LED](https://github.com/mtg101/first_microbit_breadboard/blob/main/LED.md),
+  [LED strips](https://github.com/mtg101/first_microbit_breadboard/blob/main/strips.md)), a diagram, and a
+  MicroPython and a MakeCode program. The VS Code extension flashes whichever file is open (it runs
+  `uflash <file>`), so the programs don't need to be called `main.py`.
+
+**Next:** cut the strip, build it, try both programs, and a photo of the real thing.
+
+## 2026-12-05: Diagrams drawn by a script, goodbye Fritzing
+
+| The diagram | The real thing |
+|---|---|
+| ![The LED breadboard drawn by the script: micro:bit on a Kitronik breakout, LED on pin 2, buttons on pins 5 and 11](media/2026-12-05-led-diagram.webp) | ![Photo of the real breadboard: the same circuit, with rather more tangled wires](media/2026-12-05-led-real.webp) |
+
+Fritzing was too fiddly to drag about by hand, and nobody wanted to do it again. So now
+`tools/draw_breadboard.py` draws the breadboard: each circuit is a short list of parts and wires
+(`{"from": "P5", "to": "j3", "colour": "purple"}`), and it writes an SVG and a PNG.
+
+- **It draws the real kit:** the micro:bit V2 on a Kitronik edge connector breakout (its pins in the board's
+  own order) and a half-size breadboard, where Fritzing's picture had a full-size one.
+- **It shows things Fritzing never got:** the two breadboard buttons on pins 5 and 11, pins in use picked out
+  on the breakout, the strips of five holes that are joined inside the breadboard shaded, and a key saying
+  what each wire is for.
+- **The resistor is 470 Ω**, from its bands (yellow, violet, brown, gold). The Fritzing file said 47 Ω.
+- **The diagram is the circuit, not a copy of the photo.** The real wires were too tangled to trace hole by
+  hole, so it lays the same circuit out tidily.
+- **Fritzing can't run hidden on Windows.** Fritzing has a command to export pictures and quit, but the
+  Windows build only has Qt's normal window mode, not its "offscreen" one, so trying to run it invisibly
+  popped up an error instead. The script makes its PNGs with Edge in headless mode: no window at all.
+- **Diagrams are text now,** so git shows exactly what changed in a circuit. The Fritzing file stays in the
+  repo, for the record, not updated.
+
+**Next:** the LED strips.
+
+## 2026-12-05: MakeCode versions, and a tidy
+
+The coding club sees programs as MakeCode Blocks, and MakeCode's Python isn't MicroPython: the two look alike
+but use different names for everything (`display.show(Image.HEART)` is `basic.show_icon(IconNames.HEART)`). So
+each program gets a MakeCode version, written in MakeCode Python that turns into clean blocks.
+
+- **The first one, by hand:** button A became an event block ("on button A pressed") instead of a check in a
+  loop, and the heart is shown only after the arrow, not every 100 ms, because MakeCode's "show icon" waits
+  600 ms each time and would make the button B LED slow. Shared:
+  [the LED project in MakeCode](https://makecode.microbit.org/S94288-92273-93588-04529).
+- **No pasting needed, maybe.** MakeCode's Import File won't take a `.py`, but it takes a `.mkcd`, a whole
+  project. MakeCode's own are LZMA-compressed, but reading MakeCode's source showed that one starting with `{`
+  is read as plain JSON. So `tools/make_mkcd.py` writes one from a MakeCode `.py`. Not tried in MakeCode yet.
+- **The `.bat` files are in git now.** The VS Code extension calls `ufs` and `uflash`, but pip installs those
+  as Python modules, not commands Windows can find; two one-line batch files fix it. They live in `C:\bin` on
+  the PATH, and copies are in `tools/windows/`.
+- `.gitignore`, `.gitattributes` and a plan.
+
+**Next:** better diagrams.
+
+## 2026-07-12: First breadboard: an LED on button B
+
+![The first breadboard as drawn in Fritzing: an LED and resistor on pin 2](media/2026-07-12-fritzing.webp)
+
+The first project in VS Code, with the micro:bit extension: it fetches the library stubs, so autocomplete
+works, and flashes to the micro:bit. The program shows a heart, an arrow on A, and lights an LED on the
+breadboard while B is held.
+
+- **Flashing didn't work at first:** the extension couldn't find the `ufs` command. A `.bat` file that runs
+  the Python module fixed it, and the same for `uflash`.
+- **Version-controlling a breadboard:** Wokwi's simulator doesn't do the micro:bit, and CircuitCanvas's
+  micro:bit came in too big to resize. Fritzing has micro:bit parts and is free and open source, but the
+  ready-built version costs €8 (a pint in London), so it got paid for, and drew the picture above.
+
+**Next:** MakeCode versions for the coding club.

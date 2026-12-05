@@ -33,24 +33,36 @@ The old Fritzing file and its picture are kept for the record: [first_breadboard
 [first_breadboard_bb.png](first_breadboard_bb.png). They're out of date (no breadboard buttons, and the
 resistor says 47 Ω), and won't be updated.
 
+## The projects
+
+| Project | What it is |
+|---|---|
+| [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
+| [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
+
+Each page has its diagram, the parts, what the program does, and its code: MicroPython in
+[micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).
+
 ## The breadboard
 
 | The diagram | The real thing |
 |---|---|
-| ![Breadboard diagram](diagrams/first_breadboard.png) | ![Photo of the real breadboard](photos/first_breadboard_real.jpg) |
+| ![Breadboard diagram](diagrams/led.png) | ![Photo of the real breadboard](photos/led_real.jpg) |
 
-The diagram is drawn by [tools/draw_breadboard.py](tools/draw_breadboard.py): the circuit is a short list of
+The diagram shows the same circuit as the photo, laid out tidily, not every wire in the same hole. The
+[LED strips](strips.md) page has the next version's diagram.
+
+The diagrams are drawn by [tools/draw_breadboard.py](tools/draw_breadboard.py): each circuit is a short list of
 parts and wires at the top of the script, using the real kit (Kitronik edge connector breakout, half-size
-breadboard). Change the list, then run `python tools/draw_breadboard.py` to redraw
-[diagrams/first_breadboard.svg](diagrams/first_breadboard.svg) and the `.png`. The PNG is made by Edge or
-Chrome in headless mode (no window).
+breadboard). Change the list, then run `python tools/draw_breadboard.py` to redraw everything in
+[diagrams/](diagrams/). The PNGs are made by Edge or Chrome in headless mode (no window).
 
-The diagram shows the same circuit as the photo, laid out tidily, not every wire in the same hole:
+## Flashing a program
 
-- pin 2 → 470 Ω resistor → LED (long leg) → LED short leg → 0V
-- pin 5 → button → 0V. Pins 5 and 11 are what the micro:bit's own A and B buttons use, so these act exactly
-  like pressing A or B. The code doesn't need to know they're there.
-- pin 11 → button → 0V
+The extension's *Build current file to Micro:Bit* flashes whichever file is open, so open
+[micropython/led.py](micropython/led.py) or [micropython/strips.py](micropython/strips.py) and build. The file
+doesn't need to be called `main.py`: uflash builds it into the MicroPython `.hex`, and the micro:bit runs it
+when it starts.
 
 ## The .bat files
 
@@ -76,6 +88,13 @@ Shared MakeCode projects (students open the link to see the blocks):
 
 | Program | MakeCode |
 |---|---|
-| First breadboard (heart, arrow on A, breadboard LED while B is held) | https://makecode.microbit.org/S94288-92273-93588-04529 |
+| LED (heart, arrow on A, breadboard LED while B is held) | https://makecode.microbit.org/S94288-92273-93588-04529 |
+| LED strips | not shared yet |
 
-See [PLAN.md](PLAN.md) for the details and what's next.
+How the MakeCode versions work, and how they differ from MicroPython: [makecode/README.md](makecode/README.md).
+
+## More
+
+- [Devlog](https://mtg101.github.io/first_microbit_breadboard/) ([source](docs/index.md)): what's been done and
+  learned, newest first, with pictures.
+- [PLAN.md](PLAN.md): what's left to do.

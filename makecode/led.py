@@ -1,4 +1,4 @@
-# First breadboard: the MakeCode version of main.py, for students to see as Blocks.
+# LED: the MakeCode version of micropython/led.py, for students to see as Blocks. See LED.md.
 # Paste this into a new MakeCode project's Python tab, then switch to Blocks.
 #
 # What it does:

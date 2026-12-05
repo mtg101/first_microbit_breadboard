@@ -1,12 +1,14 @@
-"""Draw the breadboard layout as a picture: an SVG, plus a PNG made from it.
+"""Draw the breadboard layouts as pictures: an SVG, plus a PNG made from it, for each one.
 
     python tools/draw_breadboard.py
 
-writes diagrams/first_breadboard.svg and diagrams/first_breadboard.png.
+writes, in diagrams/:
+    led.svg / .png      the LED and the two buttons (what's in the photo)
+    strips.svg / .png   the same, plus the two LED strips
 
 Why a script and not Fritzing: Fritzing is fiddly to drag about by hand, and its file can't be read or changed
-easily. Here the circuit is a short list of parts and wires (CIRCUIT, below), so changing the breadboard means
-changing a few lines, and git shows exactly what changed.
+easily. Here each circuit is a short list of parts and wires (below), so changing the breadboard means changing
+a few lines, and git shows exactly what changed.
 
 The drawing matches the real kit: a Kitronik edge connector breakout (v1.2, pins in its order) and a half-size
 breadboard (30 columns, rows a-j, a power rail along the top and bottom).
@@ -18,6 +20,11 @@ How to say where things go:
                  6, 12, 18, 24 and 30 have no rail hole.
     "P5", "0V"   a pin on the breakout
 
+LED strips (WS2812B, "NeoPixel") lie below the breadboard. Each has three leads from its input end: 0V (white),
+Din, data in (green) and + (red). The pads are one hole apart, 0V first: say which column the 0V pad is under
+("under") and which way the data flows along the strip ("towards": "left" or "right"). The arrows on a real
+strip point the same way.
+
 The PNG is made by Edge or Chrome in headless mode (no window). Plain Python 3, nothing to install.
 """
 
@@ -27,12 +34,11 @@ import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------------------------------------------------------
-# The circuit. Change this to change the picture.
+# The circuits. Change these to change the pictures.
 # ---------------------------------------------------------------------------------------------------------------
 
-TITLE = "First breadboard: LED on pin 2, buttons on pins 5 and 11"
-
-CIRCUIT = {
+LED = {
+    "title": "LED: an LED and two buttons",
     "buttons": [
         # A push button across the middle gap. Its legs go in rows e and f of two columns; pressing it joins
         # the two columns together.
@@ -46,6 +52,7 @@ CIRCUIT = {
         # anode = the long leg (+), cathode = the short leg (-), on the flat side of the LED.
         {"anode": "g20", "cathode": "g21", "colour": "red", "label": "LED"},
     ],
+    "strips": [],
     "wires": [
         {"from": "P5", "to": "j3", "colour": "purple"},
         {"from": "j5", "to": "top-5", "colour": "black"},
@@ -64,15 +71,48 @@ CIRCUIT = {
     ],
 }
 
+# The LED breadboard, plus two LED strips.
+STRIPS = {
+    "title": "LED strips: two strips, plus the LED and buttons",
+    "buttons": LED["buttons"],
+    "resistors": LED["resistors"] + [
+        {"from": "c8", "to": "c12", "bands": ["orange", "orange", "brown", "gold"], "label": "330 Ω"},
+        {"from": "c14", "to": "c18", "bands": ["orange", "orange", "brown", "gold"], "label": "330 Ω"},
+    ],
+    "leds": LED["leds"],
+    "strips": [
+        # "lit": the colour each LED is drawn in (what the program starts with).
+        {"label": "Strip 1: 8 LEDs, data from pin 1", "leds": 8, "under": 13, "towards": "left",
+         "gnd": "bot-13", "din": "a12", "plus": "bot+11", "lit": "red"},
+        {"label": "Strip 2: 8 LEDs, data from pin 8", "leds": 8, "under": 17, "towards": "right",
+         "gnd": "bot-17", "din": "a18", "plus": "bot+19", "lit": "blue"},
+    ],
+    "wires": LED["wires"] + [
+        {"from": "3V", "to": "top+20", "colour": "red"},
+        {"from": "top-1", "to": "bot-1", "colour": "black"},
+        {"from": "top+2", "to": "bot+2", "colour": "red"},
+        {"from": "P1", "to": "e8", "colour": "yellow"},
+        {"from": "P8", "to": "e14", "colour": "orange"},
+    ],
+    "notes": LED["notes"] + [
+        ("red", "3V: the breakout's 3V to the top red (+) rail. Two wires at the left end join the bottom rails"),
+        (None, "to the top ones, so the strips get 3V and 0V from the bottom rails."),
+        ("yellow", "Pin 1 through a 330 Ω resistor to strip 1's Din (data in). Pin 8 (orange) the same for"),
+        (None, "strip 2. The resistors are optional, but protect the first LED of each strip."),
+        ("green", "The strips' own leads: white 0V, green Din, red +, from the strip's input end."),
+    ],
+}
+
+DIAGRAMS = {"led": LED, "strips": STRIPS}
+
 OUT_DIR = Path(__file__).resolve().parent.parent / "diagrams"
-OUT_NAME = "first_breadboard"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Drawing. You shouldn't need to change anything below to change the circuit.
 # ---------------------------------------------------------------------------------------------------------------
 
 P = 24                      # hole spacing (0.1 inch) in picture units
-WIDTH, HEIGHT = 900, 1190
+WIDTH = 900
 
 BB_X, BB_Y = 72, 540        # breadboard's top-left corner
 COLS = 30
@@ -119,7 +159,9 @@ def has_rail_hole(col):
 
 
 def where(spot):
-    """Turn "j12", "top-5", "P5" or "0V" into (x, y)."""
+    """Turn "j12", "top-5", "P5" or "0V" into (x, y). An (x, y) is passed straight back."""
+    if isinstance(spot, tuple):
+        return spot
     if spot[:4] in ("top-", "top+", "bot-", "bot+"):
         col = int(spot[4:])
         if not has_rail_hole(col):
@@ -145,6 +187,9 @@ def used_strips(circuit):
         spots += [l["anode"], l["cathode"]]
     for w in circuit["wires"]:
         spots += [w["from"], w["to"]]
+    for st in circuit.get("strips", []):
+        spots += [st["plus"], st["din"], st["gnd"]]
+    spots = [s for s in spots if isinstance(s, str)]
     strips = set()
     for s in spots:
         if s[0] in "abcdefghij" and s[1:].isdigit():
@@ -299,8 +344,58 @@ def svg_leds(out, circuit):
         out.append(label(mx + 34, by + 11, l["label"], anchor="start"))
 
 
+STRIP_Y = BB_Y + BB_H + 90    # middle of the LED strips
+LED_PITCH = 36
+PADS = [("gnd", "0V", "white"), ("din", "Din", "green"), ("plus", "+", "red")]   # from the input end inwards
+PAD_ZONE = 14 + 2 * P + 22    # room at the input end for the pads
+
+
+def pad_x(st, k):
+    side = -1 if st["towards"] == "left" else 1
+    return col_x(st["under"]) + side * P * k
+
+
+def strip_leads(st):
+    """The three leads of a strip, as wires: from the pads at its input end to the breadboard."""
+    return [{"from": (pad_x(st, k), STRIP_Y - 14), "to": st[key], "colour": colour}
+            for k, (key, _, colour) in enumerate(PADS)]
+
+
+def svg_strips(out, circuit):
+    for st in circuit.get("strips", []):
+        side = -1 if st["towards"] == "left" else 1
+        x_in = col_x(st["under"]) - side * 14     # the strip's cut end
+        length = PAD_ZONE + st["leds"] * LED_PITCH
+        x_far = x_in + side * length
+        out.append(f'<rect x="{min(x_in, x_far)}" y="{STRIP_Y - 22}" width="{length}" height="44" rx="4" '
+                   f'fill="#f7f7f7" stroke="#bbb" stroke-width="1.5"/>')
+        # copper pads across the input end
+        for k, (_, name, _) in enumerate(PADS):
+            px = pad_x(st, k)
+            out.append(f'<rect x="{px - 6}" y="{STRIP_Y - 18}" width="12" height="12" fill="#d9a441"/>')
+            out.append(f'<text x="{px}" y="{STRIP_Y + 12}" class="tiny2">{name}</text>')
+        lit = WIRE_COLOURS.get(st["lit"], st["lit"])
+        for i in range(st["leds"]):
+            cx = x_in + side * (PAD_ZONE + LED_PITCH * (i + 0.5) - 4)
+            if abs(cx - x_in) > length - 6:
+                continue
+            out.append(f'<circle cx="{cx}" cy="{STRIP_Y}" r="15" fill="{lit}" opacity="0.25"/>')
+            out.append(f'<rect x="{cx - 9}" y="{STRIP_Y - 9}" width="18" height="18" rx="2" fill="#fff" '
+                       f'stroke="#999"/>')
+            out.append(f'<circle cx="{cx}" cy="{STRIP_Y}" r="6" fill="{lit}"/>')
+            # an arrow after each LED, the way the data flows
+            ax = cx + side * LED_PITCH / 2
+            if abs(ax - x_in) < length - 4:
+                out.append(f'<polygon points="{ax - side * 3},{STRIP_Y - 15} {ax + side * 3},{STRIP_Y - 12} '
+                           f'{ax - side * 3},{STRIP_Y - 9}" fill="#777"/>')
+        out.append(label((x_in + x_far) / 2, STRIP_Y + 46, st["label"]))
+
+
 def svg_wires(out, circuit):
-    for w in circuit["wires"]:
+    wires = list(circuit["wires"])
+    for st in circuit.get("strips", []):
+        wires += strip_leads(st)
+    for w in wires:
         (x0, y0), (x1, y1) = where(w["from"]), where(w["to"])
         dy = y1 - y0
         bend = max(abs(dy) * 0.5, 30) * (1 if dy >= 0 else -1)
@@ -314,7 +409,7 @@ def svg_wires(out, circuit):
 
 
 def svg_notes(out, circuit):
-    y = BB_Y + BB_H + 40
+    y = (STRIP_Y + 100) if circuit.get("strips") else (BB_Y + BB_H + 40)
     out.append(f'<text x="{BB_X}" y="{y}" class="head left">The wires</text>')
     for colour, text in circuit["notes"]:
         y += 26
@@ -329,6 +424,7 @@ def svg_notes(out, circuit):
     y += 34
     out.append(f'<text x="{BB_X}" y="{y}" class="note left">Shaded strips: each column\'s five holes '
                f'(a–e, or f–j) are joined inside the breadboard.</text>')
+    return y
 
 
 STYLE = """
@@ -342,6 +438,7 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 .rail { font-size: 18px; font-weight: 700; }
 .label { font-size: 14px; fill: #222; font-weight: 600; }
 .tiny { font-size: 14px; fill: #222; font-weight: 700; }
+.tiny2 { font-size: 10px; fill: #555; }
 .head { font-size: 17px; font-weight: 600; fill: #222; }
 .note { font-size: 14px; fill: #333; }
 .left { text-anchor: start; }
@@ -349,23 +446,26 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 """
 
 
-def build_svg(circuit, title):
+def build_svg(circuit):
+    """The whole picture, as SVG text, and its height."""
     strips, used = used_strips(circuit)
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
-           f'viewBox="0 0 {WIDTH} {HEIGHT}">', f"<style>{STYLE}</style>",
-           f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#fff"/>',
-           f'<text x="{WIDTH / 2}" y="40" class="title">{title}</text>']
+    out = [f"<style>{STYLE}</style>", "BACKGROUND",
+           f'<text x="{WIDTH / 2}" y="40" class="title">{circuit["title"]}</text>']
     svg_breakout(out)
     svg_microbit(out)
     svg_breadboard(out, strips, used)
     svg_buttons(out, circuit)
     svg_resistors(out, circuit)
     svg_leds(out, circuit)
+    svg_strips(out, circuit)
     svg_wires(out, circuit)
     svg_pin_labels(out, circuit)
-    svg_notes(out, circuit)
+    height = round(svg_notes(out, circuit) + 40)
+    out[1] = f'<rect width="{WIDTH}" height="{height}" fill="#fff"/>'
+    out.insert(0, f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
+                  f'viewBox="0 0 {WIDTH} {height}">')
     out.append("</svg>")
-    return "\n".join(out)
+    return "\n".join(out), height
 
 
 def find_browser():
@@ -380,23 +480,25 @@ def find_browser():
     return None
 
 
-def make_png(svg_path, png_path):
+def make_png(svg_path, png_path, height):
     browser = find_browser()
     if not browser:
         print("no Edge or Chrome found, so no PNG (the SVG is fine on its own)")
         return
     subprocess.run([browser, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
-                    f"--window-size={WIDTH},{HEIGHT}", f"--screenshot={png_path}", svg_path.as_uri()],
+                    f"--window-size={WIDTH},{height}", f"--screenshot={png_path}", svg_path.as_uri()],
                    check=True, capture_output=True)
     print(f"wrote {png_path}")
 
 
 def main():
     OUT_DIR.mkdir(exist_ok=True)
-    svg_path = OUT_DIR / f"{OUT_NAME}.svg"
-    svg_path.write_text(build_svg(CIRCUIT, TITLE), encoding="utf-8", newline="\n")
-    print(f"wrote {svg_path}")
-    make_png(svg_path, OUT_DIR / f"{OUT_NAME}.png")
+    for name, circuit in DIAGRAMS.items():
+        svg, height = build_svg(circuit)
+        svg_path = OUT_DIR / f"{name}.svg"
+        svg_path.write_text(svg, encoding="utf-8", newline="\n")
+        print(f"wrote {svg_path}")
+        make_png(svg_path, OUT_DIR / f"{name}.png", height)
 
 
 if __name__ == "__main__":
