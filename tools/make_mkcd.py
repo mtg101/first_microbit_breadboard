@@ -28,6 +28,7 @@ from pathlib import Path
 # MakeCode extensions: what the program's code starts with -> (name, where MakeCode gets it from).
 EXTENSIONS = {
     "neopixel.": ("neopixel", "github:microsoft/pxt-neopixel#v0.7.6"),
+    "OLED.": ("SSD1306_OLED", "github:tinkertanker/pxt-oled-ssd1306#v2.0.18"),
 }
 
 

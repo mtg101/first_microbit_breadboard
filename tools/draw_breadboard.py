@@ -5,6 +5,7 @@
 writes, in diagrams/:
     led.svg / .png      the LED and the two buttons (what's in the photo)
     strips.svg / .png   the same, plus the two LED strips
+    oled.svg / .png     an SSD1306 OLED screen on the I2C pins
 
 Why a script and not Fritzing: Fritzing is fiddly to drag about by hand, and its file can't be read or changed
 easily. Here each circuit is a short list of parts and wires (below), so changing the breadboard means changing
@@ -24,6 +25,9 @@ LED strips (WS2812B, "NeoPixel") lie below the breadboard. Each has three leads 
 Din, data in (green) and + (red). The pads are one hole apart, 0V first: say which column the 0V pad is under
 ("under") and which way the data flows along the strip ("towards": "left" or "right"). The arrows on a real
 strip point the same way.
+
+An OLED module plugs into the breadboard by its row of header pins ("row" and "first_col": where the first pin
+goes); its board hangs down below them, as a real one does.
 
 The PNG is made by Edge or Chrome in headless mode (no window). Plain Python 3, nothing to install.
 """
@@ -105,7 +109,35 @@ STRIPS = {
     ],
 }
 
-DIAGRAMS = {"led": LED, "strips": STRIPS}
+# An SSD1306 OLED screen on its own: four wires, straight from the breakout.
+OLED = {
+    "title": "OLED: a 128×64 screen on the I2C pins (not tried yet)",
+    "buttons": [],
+    "resistors": [],
+    "leds": [],
+    "strips": [],
+    "oleds": [
+        # The usual pin order. Some modules swap GND and VCC: check the labels on yours.
+        {"label": "OLED 128×64 (SSD1306)", "row": "a", "first_col": 21, "pins": ["GND", "VCC", "SCL", "SDA"],
+         "screen": ["micro:bit + OLED", "A pressed: 3", "B: held", "Logo: -", "Temp: 21 C"]},
+    ],
+    "wires": [
+        {"from": "0V", "to": "e21", "colour": "black"},
+        {"from": "3V", "to": "e22", "colour": "red"},
+        {"from": "P19", "to": "e23", "colour": "yellow"},
+        {"from": "P20", "to": "e24", "colour": "blue"},
+    ],
+    "notes": [
+        ("black", "0V to the OLED's GND."),
+        ("red", "3V to the OLED's VCC. SSD1306 modules run happily at 3V."),
+        ("yellow", "Pin 19 to SCL, the I2C clock."),
+        ("blue", "Pin 20 to SDA, the I2C data. Pins 19 and 20 are the micro:bit's I2C pins, the two on their"),
+        (None, "own at the breakout's right-hand end. The micro:bit has the pull-up resistors I2C needs built in."),
+        (None, "Check the labels on your OLED: some have GND and VCC the other way round."),
+    ],
+}
+
+DIAGRAMS = {"led": LED, "strips": STRIPS, "oled": OLED}
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "diagrams"
 
@@ -191,6 +223,8 @@ def used_strips(circuit):
         spots += [w["from"], w["to"]]
     for st in circuit.get("strips", []):
         spots += [st["plus"], st["din"], st["gnd"]]
+    for o in circuit.get("oleds", []):
+        spots += [f'{o["row"]}{o["first_col"] + k}' for k in range(len(o["pins"]))]
     spots = [s for s in spots if isinstance(s, str)]
     strips = set()
     for s in spots:
@@ -405,6 +439,39 @@ def svg_strips(out, circuit):
         out.append(label((x_in + x_far) / 2, STRIP_Y + 46, st["label"]))
 
 
+OLED_SIZE = 254      # a 0.96 inch module is about 27 mm square: 10.6 holes
+
+
+def oled_box(o):
+    """The module's left, top, right and bottom."""
+    xs = [col_x(o["first_col"] + k) for k in range(len(o["pins"]))]
+    cx = (xs[0] + xs[-1]) / 2
+    top = ROW_Y[o["row"]] - 14
+    return cx - OLED_SIZE / 2, top, cx + OLED_SIZE / 2, top + OLED_SIZE
+
+
+def svg_oleds(out, circuit):
+    for o in circuit.get("oleds", []):
+        x0, y0, x1, y1 = oled_box(o)
+        out.append(f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="6" fill="#1f4fa8" '
+                   f'stroke="#163a7a" stroke-width="2" opacity="0.97"/>')
+        for hx in (x0 + 12, x1 - 12):          # mounting holes
+            for hy in (y0 + 12, y1 - 12):
+                out.append(f'<circle cx="{hx}" cy="{hy}" r="5" fill="#f2f2ef" stroke="#c9a227" stroke-width="2"/>')
+        for k, name in enumerate(o["pins"]):
+            px = col_x(o["first_col"] + k)
+            py = ROW_Y[o["row"]]
+            out.append(f'<rect x="{px - 6}" y="{py - 6}" width="12" height="12" fill="#c9a227"/>')
+            out.append(f'<rect x="{px - 2}" y="{py - 2}" width="4" height="4" fill="#555"/>')
+            out.append(f'<text x="{px}" y="{py + 22}" class="oledpin">{name}</text>')
+        # the screen, showing what the program puts on it
+        sx0, sy0, sx1, sy1 = x0 + 10, y0 + 50, x1 - 10, y1 - 40
+        out.append(f'<rect x="{sx0}" y="{sy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" fill="#0b0b0b"/>')
+        for i, line in enumerate(o.get("screen", [])):
+            out.append(f'<text x="{sx0 + 10}" y="{sy0 + 26 + i * 25}" class="screen">{line}</text>')
+        out.append(label((x0 + x1) / 2, y1 + 26, o["label"]))
+
+
 def svg_wires(out, circuit):
     wires = list(circuit["wires"])
     for st in circuit.get("strips", []):
@@ -423,7 +490,11 @@ def svg_wires(out, circuit):
 
 
 def svg_notes(out, circuit):
-    y = (STRIP_Y + 100) if circuit.get("strips") else (BB_Y + BB_H + 40)
+    y = BB_Y + BB_H + 40
+    if circuit.get("strips"):
+        y = STRIP_Y + 100
+    for o in circuit.get("oleds", []):
+        y = max(y, oled_box(o)[3] + 70)
     out.append(f'<text x="{BB_X}" y="{y}" class="head left">The wires</text>')
     for colour, text in circuit["notes"]:
         y += 26
@@ -464,6 +535,8 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 .label { font-size: 14px; fill: #222; font-weight: 600; }
 .tiny { font-size: 14px; fill: #222; font-weight: 700; }
 .tiny2 { font-size: 10px; fill: #555; }
+.oledpin { font-size: 10px; fill: #fff; font-weight: 700; }
+.screen { font-family: Consolas, "Courier New", monospace; font-size: 17px; fill: #8fd8ff; text-anchor: start; }
 .head { font-size: 17px; font-weight: 600; fill: #222; }
 .note { font-size: 14px; fill: #333; }
 .left { text-anchor: start; }
@@ -483,6 +556,7 @@ def build_svg(circuit):
     svg_resistors(out, circuit)
     svg_leds(out, circuit)
     svg_strips(out, circuit)
+    svg_oleds(out, circuit)
     svg_wires(out, circuit)
     svg_pin_labels(out, circuit)
     height = round(svg_notes(out, circuit) + 40)

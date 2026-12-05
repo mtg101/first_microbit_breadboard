@@ -18,6 +18,34 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: An OLED screen, written ahead
+
+| The breadboard | What the screen should show |
+|---|---|
+| ![The OLED project: a 128x64 SSD1306 OLED screen wired to the breakout's 3V, 0V and pins 19 and 20](media/2026-12-05-oled-diagram.webp) | ![The pretend screen: the title, A pressed 3 times, B held, the temperature and a sound bar](media/2026-12-05-oled-screen.webp) |
+
+It turns out an OLED screen doesn't need a Pico: the micro:bit talks I2C on pins 19 and 20, and the cheap,
+standard SSD1306 128×64 screens run at its 3V. So there's a third project,
+[OLED](https://github.com/mtg101/first_microbit_breadboard/blob/main/oled.md), written ahead to try after the
+LED strips. **Not tried on a real screen yet.**
+
+- **Four wires**, straight from the breakout: 0V, 3V, pin 19 to SCL and pin 20 to SDA. No resistors: the
+  micro:bit has I2C's pull-ups built in.
+- **MicroPython has no screen driver, so the program has its own,** in the same file (*Build current file* only
+  puts one file on the micro:bit): one short class, and a 5×7 font. The micro:bit keeps a 1 KB copy of the
+  screen, draws into it, and sends it all over I2C at 400 kHz, about 25 ms a screen. The font is the classic
+  "glcdfont", from Tinkertanker's MakeCode OLED extension (MIT licence).
+- **Tested without a screen:** `tools/oled_preview.py` runs the real program on the PC, with a pretend micro:bit
+  and a pretend SSD1306 that obeys the same commands, and saves what the screen would show (above). It came out
+  right first time: the title, A pressed 3 times, B held, 21 °C and a half-full sound bar.
+- **The MakeCode version uses Tinkertanker's OLED extension.** It sends every letter to the screen separately,
+  so redrawing all the time would flicker: the program only redraws when something changes, and has no sound
+  bar. `tools/make_mkcd.py` adds the extension to the `.mkcd`.
+- **The diagram script has an OLED part now:** the module plugs into the breadboard by its header pins and hangs
+  off the edge, its screen showing what the program shows.
+
+**Next:** still the LED strips; the OLED after them.
+
 ## 2026-12-05: The .mkcd import works
 
 The first real try of `tools/make_mkcd.py`'s plain-JSON `.mkcd`: `makecode/led.mkcd`, imported into MakeCode

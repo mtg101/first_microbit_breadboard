@@ -5,7 +5,7 @@ comes out, into the [devlog](docs/index.md) (what happened and what was learned)
 part-done item keeps only what's still to do.
 
 The project: learning MicroPython on the micro:bit in VS Code, with circuits on a breadboard, and turning the
-work into MakeCode Blocks for the CCC classes. Each project has a page ([LED](LED.md), [LED strips](strips.md))
+work into MakeCode Blocks for the CCC classes. Each project has a page ([LED](LED.md), [LED strips](strips.md), [OLED](oled.md))
 with its diagram, its MicroPython program and its MakeCode version; how the MakeCode side works is in
 [makecode/README.md](makecode/README.md).
 
@@ -27,20 +27,19 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 - [ ] The LEDs react to sound, from the micro:bit's microphone.
 - [ ] Moving patterns (a chaser, a twinkle), different on each strip.
 
-## 4. OLED screen (I2C)
+## 4. OLED screen ([oled.md](oled.md)): try it
 
-A small OLED screen on the micro:bit's I2C pins: no Pico needed, and the class can use it too. Russell already
-has several: SSD1306 I2C modules, the cheap standard ones, 128×64.
+Written ahead and not tried: after the LED strips work. The MicroPython program has only run on the PC
+against a pretend screen (`tools/oled_preview.py`).
 
-- [ ] Check its pin order on the board (some swap VCC and GND).
-- [ ] A new project, `oled.md`: VCC → 3V, GND → 0V, SCL → pin 19, SDA → pin 20 (the two pins on their own at the
-      breakout's right-hand end). An OLED part for `tools/draw_breadboard.py`.
-- [ ] First program: `i2c.scan()` to find the screen (usually address `0x3C`), then text on it.
-- [ ] MicroPython: micro:bit MicroPython has no screen driver, so a small SSD1306 one of our own (or the
-      community `ssd1306` module). A good look at how I2C works: bytes go to the screen, pixels light.
-- [ ] MakeCode: the OLED extension (Tinkertanker's SSD1306): "show string", "show number", lines, a bar.
-      `tools/make_mkcd.py` to add it, like NeoPixel.
-- [ ] Then with the strips: show each strip's pattern, and a sound-level bar for the microphone idea.
+- [ ] **Russell:** check the pin order on the OLED (some swap VCC and GND), wire it as in oled.md.
+- [ ] **Russell:** flash `micropython/oled.py`. Does the screen light up, the right way up? (If upside down:
+      `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?
+- [ ] **Russell:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
+      it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
+- [ ] A photo, `photos/oled_real.jpg`, on oled.md. Then take "not tried yet" off oled.md, the README and the
+      diagram's title.
+- [ ] Then with the strips: show each strip's pattern on the screen, and the sound bar driving the strips.
 
 ## 5. Decide: how should MakeCode versions be made from now on?
 

@@ -39,6 +39,7 @@ resistor says 47 Ω), and won't be updated.
 |---|---|
 | [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
 | [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
+| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. Work in progress: not tried yet. |
 
 Each page has its diagram, the parts, what the program does, and its code: MicroPython in
 [micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).
@@ -90,6 +91,7 @@ Shared MakeCode projects (students open the link to see the blocks):
 |---|---|
 | LED (heart, arrow on A, breadboard LED while B is held) | https://makecode.microbit.org/S00013-40219-27027-32519 |
 | LED strips | not shared yet |
+| OLED | not shared yet |
 
 How the MakeCode versions work, and how they differ from MicroPython: [makecode/README.md](makecode/README.md).
 

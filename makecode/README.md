@@ -8,13 +8,14 @@ to Blocks.
 |---|---|---|
 | [LED](../LED.md) | [led.py](led.py) | [led.mkcd](led.mkcd) |
 | [LED strips](../strips.md) | [strips.py](strips.py) | [strips.mkcd](strips.mkcd) |
+| [OLED](../oled.md) (not tried yet) | [oled.py](oled.py) | [oled.mkcd](oled.mkcd) |
 
 ## Making the blocks
 
 - **Import a `.mkcd`:** in MakeCode, Import → Import File, pick the `.mkcd`, switch to Blocks. Make one with
-  `python tools/make_mkcd.py makecode/<program>.py`; it adds any extension the program needs (NeoPixel, so far).
+  `python tools/make_mkcd.py makecode/<program>.py`; it adds any extension the program needs (NeoPixel and the OLED one, so far).
 - **Or paste:** a new MakeCode project, the Python tab, paste the `.py`, switch to Blocks (add any extension
-  first: Extensions → neopixel).
+  the program needs first, from Extensions: neopixel, or "oled" for Tinkertanker's SSD1306).
 
 Why a `.mkcd`: MakeCode's Import File takes `.hex`, `.mkcd`, `.ts`, `.blocks`, `.png` and `.zip`, not `.py`. A
 `.mkcd` is a whole project. MakeCode's own saves are LZMA-compressed JSON, but if the file starts with `{`

@@ -11,6 +11,8 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 .label { font-size: 14px; fill: #222; font-weight: 600; }
 .tiny { font-size: 14px; fill: #222; font-weight: 700; }
 .tiny2 { font-size: 10px; fill: #555; }
+.oledpin { font-size: 10px; fill: #fff; font-weight: 700; }
+.screen { font-family: Consolas, "Courier New", monospace; font-size: 17px; fill: #8fd8ff; text-anchor: start; }
 .head { font-size: 17px; font-weight: 600; fill: #222; }
 .note { font-size: 14px; fill: #333; }
 .left { text-anchor: start; }
