@@ -64,6 +64,18 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 The two versions differ a little: MakeCode has its own brightness and rainbow blocks, so its rainbow is a
 smooth fade where MicroPython's is 8 set colours.
 
+## What the MakeCode simulator shows
+
+The simulator draws the two strips on a breadboard, wired up, but not the LED on pin 2 or the breadboard
+buttons. They're all in the program, though:
+
+- **The simulator only draws parts that come from an extension**: here, the NeoPixel strips. Switching a pin
+  on and off ("digital write pin", the LED on pin 2) gets no picture.
+- **The breadboard buttons are A and B.** They're wired to pins 5 and 11, the same pins as the micro:bit's own
+  buttons, so the program can't tell them apart. In the simulator, click A and B on the micro:bit.
+- **Touch the logo** by clicking the gold oval on the simulator's micro:bit (V2): pin 2 goes on while it's
+  held. On the real breadboard, that lights the LED.
+
 ## Next
 
 - The LEDs react to sound, from the micro:bit's microphone.

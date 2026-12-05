@@ -19,7 +19,14 @@ to Blocks.
 Why a `.mkcd`: MakeCode's Import File takes `.hex`, `.mkcd`, `.ts`, `.blocks`, `.png` and `.zip`, not `.py`. A
 `.mkcd` is a whole project. MakeCode's own saves are LZMA-compressed JSON, but if the file starts with `{`
 MakeCode reads it as plain JSON (MakeCode's source, `microsoft/pxt`, `webapp/src/app.tsx`), so the script
-writes plain JSON.
+writes plain JSON. Tried with `led.mkcd`: it imports and gives clean blocks.
+
+## The simulator doesn't show the whole breadboard
+
+MakeCode's simulator only draws parts that come from an extension (like the NeoPixel strips), wired to a
+breadboard. A plain LED switched on with "digital write pin" gets no picture, and buttons on pins 5 and 11 are
+just A and B (they use the same pins as the micro:bit's own buttons), so click those. The program still does
+everything; the real breadboard shows it. More on the strips project: [strips.md](../strips.md#what-the-makecode-simulator-shows).
 
 ## Why the MakeCode version is a separate file
 
