@@ -30,9 +30,9 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 ## 4. OLED screen (I2C)
 
 A small OLED screen on the micro:bit's I2C pins: no Pico needed, and the class can use it too. Russell already
-has several: SSD1306 I2C modules, the cheap standard ones.
+has several: SSD1306 I2C modules, the cheap standard ones, 128×64.
 
-- [ ] Check its size (128×64 or 128×32) and its pin order (some swap VCC and GND).
+- [ ] Check its pin order on the board (some swap VCC and GND).
 - [ ] A new project, `oled.md`: VCC → 3V, GND → 0V, SCL → pin 19, SDA → pin 20 (the two pins on their own at the
       breakout's right-hand end). An OLED part for `tools/draw_breadboard.py`.
 - [ ] First program: `i2c.scan()` to find the screen (usually address `0x3C`), then text on it.
