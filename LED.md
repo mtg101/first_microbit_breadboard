@@ -35,7 +35,7 @@ The diagram shows the same circuit as the photo, laid out tidily, not every wire
 - MicroPython (VS Code): [micropython/led.py](micropython/led.py). Open it and use *Build current file to
   Micro:Bit*.
 - MakeCode, for the Blocks: [makecode/led.py](makecode/led.py), or import [makecode/led.mkcd](makecode/led.mkcd)
-  (Import → Import File). Shared project: https://makecode.microbit.org/S94288-92273-93588-04529
+  (Import → Import File). Shared project: https://makecode.microbit.org/S00013-40219-27027-32519
 
 The MakeCode version makes A an event ("on button A pressed") and shows the heart only after the arrow, not
 every 100 ms. MakeCode's "show icon" waits 600 ms each time, which would make the LED slow to react to B.

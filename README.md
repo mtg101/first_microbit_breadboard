@@ -88,7 +88,7 @@ Shared MakeCode projects (students open the link to see the blocks):
 
 | Program | MakeCode |
 |---|---|
-| LED (heart, arrow on A, breadboard LED while B is held) | https://makecode.microbit.org/S94288-92273-93588-04529 |
+| LED (heart, arrow on A, breadboard LED while B is held) | https://makecode.microbit.org/S00013-40219-27027-32519 |
 | LED strips | not shared yet |
 
 How the MakeCode versions work, and how they differ from MicroPython: [makecode/README.md](makecode/README.md).

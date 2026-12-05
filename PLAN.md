@@ -9,11 +9,9 @@ work into MakeCode Blocks for the CCC classes. Each project has a page ([LED](LE
 with its diagram, its MicroPython program and its MakeCode version; how the MakeCode side works is in
 [makecode/README.md](makecode/README.md).
 
-## 1. LED: check the MakeCode version
+## 1. LED: finish the MakeCode version
 
-- [ ] **Russell:** import `makecode/led.mkcd` in MakeCode (Import → Import File), switch to Blocks. Does it
-      open, and are the blocks clean? (The `.mkcd` route hasn't been tried in MakeCode yet.) Flash it and try
-      it on the breadboard.
+- [ ] **Russell:** flash the MakeCode version and try it on the breadboard.
 - [ ] Download its `.hex` into `hex/`.
 
 ## 2. LED strips: build it

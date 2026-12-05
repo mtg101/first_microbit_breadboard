@@ -18,6 +18,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: The .mkcd import works
+
+The first real try of `tools/make_mkcd.py`'s plain-JSON `.mkcd`: `makecode/led.mkcd`, imported into MakeCode
+with Import → Import File, opened, and switched to Blocks with clean blocks. No pasting needed. That's the
+version shared now: [the LED project in MakeCode](https://makecode.microbit.org/S00013-40219-27027-32519).
+
+**Next:** the same for the LED strips, once they're built: its `.mkcd` brings the NeoPixel extension in too.
+
 ## 2026-12-05: LED strips, on paper
 
 ![The LED strips breadboard: two strips of 8 LEDs below the breadboard, data from pins 1 and 8 through 330 ohm resistors, power from the 3V pin](media/2026-12-05-strips-diagram.webp)
@@ -81,10 +89,10 @@ each program gets a MakeCode version, written in MakeCode Python that turns into
 - **The first one, by hand:** button A became an event block ("on button A pressed") instead of a check in a
   loop, and the heart is shown only after the arrow, not every 100 ms, because MakeCode's "show icon" waits
   600 ms each time and would make the button B LED slow. Shared:
-  [the LED project in MakeCode](https://makecode.microbit.org/S94288-92273-93588-04529).
+  [the LED project in MakeCode](https://makecode.microbit.org/S00013-40219-27027-32519).
 - **No pasting needed, maybe.** MakeCode's Import File won't take a `.py`, but it takes a `.mkcd`, a whole
   project. MakeCode's own are LZMA-compressed, but reading MakeCode's source showed that one starting with `{`
-  is read as plain JSON. So `tools/make_mkcd.py` writes one from a MakeCode `.py`. Not tried in MakeCode yet.
+  is read as plain JSON. So `tools/make_mkcd.py` writes one from a MakeCode `.py`.
 - **The `.bat` files are in git now.** The VS Code extension calls `ufs` and `uflash`, but pip installs those
   as Python modules, not commands Windows can find; two one-line batch files fix it. They live in `C:\bin` on
   the PATH, and copies are in `tools/windows/`.
