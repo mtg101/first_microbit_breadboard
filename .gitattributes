@@ -11,3 +11,5 @@
 
 # micro:bit .hex files are text, but huge and machine-made: don't show diffs
 *.hex text -diff
+*.jpg binary
+*.jpeg binary

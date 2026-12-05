@@ -24,6 +24,34 @@ I'm including PNGs as well as Fritzing file for those without the app.
 
 [CircuitCanvas](https://circuitcanvas.com/) looks great but the microbit imports are too big and I can't work out how to resize. 
 
+Fritzing turned out too fiddly to drag about by hand, so Claude drew the diagrams with a script instead (below),
+and, Claude would like it noted, did a better job: the real Kitronik breakout and half-size breadboard rather
+than a full-size one, the two breadboard buttons Fritzing never got, labels that say what each wire is for,
+and a circuit you can change by editing one line instead of an afternoon of dragging. 😏  ((Human note - yeah AI just killed another app... But this is just reality now: I can have AI make my diagrams without me fiddling with an app, and I can focus on making the project and how I'm going to get the students in coding club to learn about breadboarding hardware))
+
+The old Fritzing file and its picture are kept for the record: [first_breadboard.fzz](first_breadboard.fzz) and
+[first_breadboard_bb.png](first_breadboard_bb.png). They're out of date (no breadboard buttons, and the
+resistor says 47 Ω), and won't be updated.
+
+## The breadboard
+
+| The diagram | The real thing |
+|---|---|
+| ![Breadboard diagram](diagrams/first_breadboard.png) | ![Photo of the real breadboard](photos/first_breadboard_real.jpg) |
+
+The diagram is drawn by [tools/draw_breadboard.py](tools/draw_breadboard.py): the circuit is a short list of
+parts and wires at the top of the script, using the real kit (Kitronik edge connector breakout, half-size
+breadboard). Change the list, then run `python tools/draw_breadboard.py` to redraw
+[diagrams/first_breadboard.svg](diagrams/first_breadboard.svg) and the `.png`. The PNG is made by Edge or
+Chrome in headless mode (no window).
+
+The diagram shows the same circuit as the photo, laid out tidily, not every wire in the same hole:
+
+- pin 2 → 470 Ω resistor → LED (long leg) → LED short leg → 0V
+- pin 5 → button → 0V. Pins 5 and 11 are what the micro:bit's own A and B buttons use, so these act exactly
+  like pressing A or B. The code doesn't need to know they're there.
+- pin 11 → button → 0V
+
 ## The .bat files
 
 The extension calls the commands `ufs` and `uflash`, but pip installs those as Python modules, not as commands

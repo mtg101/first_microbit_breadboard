@@ -15,7 +15,8 @@ programs as **MakeCode Blocks**.
 So each program here ends up as three things:
 
 1. **The MicroPython program** (now `main.py`). This is the one we write and flash from VS Code.
-2. **The breadboard layout** (now `first_breadboard.fzz` from Fritzing, plus a picture, `first_breadboard_bb.png`).
+2. **The breadboard layout**: a diagram drawn by `tools/draw_breadboard.py` (`diagrams/first_breadboard.svg`
+   and `.png`), plus a photo of the real thing in `photos/`. (It used to be Fritzing: too fiddly by hand.)
 3. **A MakeCode version** in `makecode/`: MakeCode Python that stays **Blocks-compatible**, so students can
    open it in MakeCode and switch to Blocks.
 
@@ -92,7 +93,29 @@ Decide before building anything:
 - [ ] Also possible: MakeCode can import a project from a GitHub repo (Import → Import URL) if it holds
       `pxt.json` + `main.ts`. Not tried.
 
-## 4. Breadboard projects for the class
+## 4. Diagrams drawn by a script (done 5 Dec 2026)
+
+- [x] `tools/draw_breadboard.py` draws the breadboard from a short list of parts and wires: micro:bit V2,
+      Kitronik edge connector breakout, half-size breadboard, buttons, resistors, LEDs, wires. SVG, plus a PNG
+      made with headless Edge.
+- [x] Current setup drawn, now with the two breadboard buttons (pins 5 and 11 to 0V). Photo of the real
+      breadboard in `photos/`, side by side with the diagram in the README.
+- [x] Resistor checked: 470 Ω (the Fritzing file's 47 Ω was wrong).
+- [x] Fritzing retired. Its files stay in the project for the record, not updated.
+
+## 5. Two LED strips (next)
+
+- [ ] Cut the 30-LED WS2812B strip into two pieces of about 8 LEDs. The cut-off piece needs wires on its input
+      end (the arrows on the strip point away from it).
+- [ ] Wire both: data to pin 1 (strip 1) and pin 8 (strip 2), power from the 3V pin and 0V. Optional 330 Ω on
+      each data wire. Not pin 0: on a V2 it also carries sound.
+- [ ] Code: brightness capped at about 1/8 (16 LEDs on the 3V pin, USB powered). A: next colour on strip 1.
+      B: next colour on strip 2. Touch logo held: the pin 2 LED.
+- [ ] Draw it: add a strip part to `tools/draw_breadboard.py`.
+- [ ] MakeCode version: needs the NeoPixel extension; `tools/make_mkcd.py` to add it.
+- [ ] Later: the LEDs react to sound from the microphone.
+
+## 6. Breadboard projects for the class
 
 - [ ] For each new circuit: the `.fzz`, a breadboard picture, the program, and its MakeCode version, together.
       Once there's more than one, give each its own folder (e.g. `projects/01_button_led/`).
