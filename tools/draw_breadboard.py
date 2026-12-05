@@ -68,6 +68,8 @@ LED = {
         ("grey", "Pin 2 to the 470 Ω resistor, then to the LED's long leg (+)."),
         ("black", "0V: the breakout's 0V to the top blue (−) rail. The buttons' other side and the LED's short"),
         (None, "leg (−) go to that rail too."),
+        ("LED", "The LED only works one way round! The long leg (+) goes towards the pin, the short leg (−)"),
+        (None, "towards 0V. The short leg is on the side where the LED's rim is flat."),
     ],
 }
 
@@ -329,19 +331,31 @@ def svg_resistors(out, circuit):
 
 
 def svg_leds(out, circuit):
+    """An LED, showing which way round it goes: the + leg (anode) is longer, drawn with a bend; the - leg
+    (cathode) is short and straight, on the side where the LED's rim is flat."""
     for l in circuit["leds"]:
         (ax, ay), (kx, ky) = where(l["anode"]), where(l["cathode"])
         mx = (ax + kx) / 2
         by = ay + P * 1.25
-        out.append(f'<line x1="{ax}" y1="{ay}" x2="{ax}" y2="{by}" stroke="#9a9a9a" stroke-width="3"/>')
+        cy = by + 6
+        side = 1 if kx > ax else -1          # which side the cathode (flat side) is on
+        # the long + leg, with a kink in it, and the short - leg
+        out.append(f'<path d="M{ax},{ay} L{ax},{ay + 8} L{ax - side * 5},{ay + 13} L{ax},{ay + 18} L{ax},{by}" '
+                   f'fill="none" stroke="#9a9a9a" stroke-width="3"/>')
         out.append(f'<line x1="{kx}" y1="{ky}" x2="{kx}" y2="{by}" stroke="#9a9a9a" stroke-width="3"/>')
         fill = WIRE_COLOURS.get(l["colour"], l["colour"])
-        out.append(f'<circle cx="{mx}" cy="{by + 6}" r="14" fill="{fill}" stroke="#8a1010" stroke-width="2" '
-                   f'opacity="0.95"/>')
-        out.append(f'<circle cx="{mx - 5}" cy="{by + 1}" r="4" fill="#fff" opacity="0.6"/>')
-        out.append(f'<text x="{ax - 7}" y="{by + 2}" class="tiny end">+</text>')
-        out.append(f'<text x="{kx + 7}" y="{by + 2}" class="tiny left">−</text>')
-        out.append(label(mx + 34, by + 11, l["label"], anchor="start"))
+        # the rim, round except for a flat edge on the cathode's side
+        r, d = 17, 12
+        h = (r * r - d * d) ** 0.5
+        fx = mx + side * d
+        sweep = 0 if side > 0 else 1
+        out.append(f'<path d="M{fx},{cy - h} A{r},{r} 0 1 {sweep} {fx},{cy + h} Z" fill="{fill}" '
+                   f'stroke="#8a1010" stroke-width="2"/>')
+        out.append(f'<line x1="{fx}" y1="{cy - h}" x2="{fx}" y2="{cy + h}" stroke="#5a0808" stroke-width="3"/>')
+        out.append(f'<circle cx="{mx - side * 2}" cy="{cy}" r="11" fill="{fill}" stroke="#a51a1a" stroke-width="1"/>')
+        out.append(f'<circle cx="{mx - side * 6}" cy="{cy - 5}" r="3.5" fill="#fff" opacity="0.6"/>')
+        out.append(label(mx - side * 24, cy + 5, "+ long leg", anchor="end" if side > 0 else "start"))
+        out.append(label(mx + side * 24, cy + 5, "− flat side", anchor="start" if side > 0 else "end"))
 
 
 STRIP_Y = BB_Y + BB_H + 90    # middle of the LED strips
@@ -413,6 +427,17 @@ def svg_notes(out, circuit):
     out.append(f'<text x="{BB_X}" y="{y}" class="head left">The wires</text>')
     for colour, text in circuit["notes"]:
         y += 26
+        if colour == "LED":
+            # a little LED, flat side on the right: the long leg (+) on the left, the short leg (-) on the right
+            cx, cy = BB_X + 17, y - 12
+            out.append(f'<line x1="{cx - 5}" y1="{cy}" x2="{cx - 5}" y2="{cy + 30}" stroke="#9a9a9a" stroke-width="2.5"/>')
+            out.append(f'<line x1="{cx + 5}" y1="{cy}" x2="{cx + 5}" y2="{cy + 20}" stroke="#9a9a9a" stroke-width="2.5"/>')
+            out.append(f'<path d="M{cx + 7},{cy - 7.1} A10,10 0 1 0 {cx + 7},{cy + 7.1} Z" fill="#d93030" '
+                       f'stroke="#8a1010" stroke-width="2"/>')
+            out.append(f'<text x="{cx - 13}" y="{cy + 30}" class="tiny">+</text>')
+            out.append(f'<text x="{cx + 14}" y="{cy + 24}" class="tiny">−</text>')
+            out.append(f'<text x="{BB_X + 50}" y="{y}" class="note left">{text}</text>')
+            continue
         if colour:
             out.append(f'<line x1="{BB_X}" y1="{y - 5}" x2="{BB_X + 34}" y2="{y - 5}" stroke="#333" '
                        f'stroke-width="9" stroke-linecap="round"/>')

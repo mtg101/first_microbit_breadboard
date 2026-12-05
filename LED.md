@@ -10,7 +10,8 @@ The diagram shows the same circuit as the photo, laid out tidily, not every wire
 
 ## The circuit
 
-- **LED:** pin 2 → 470 Ω resistor → the LED's long leg (+). Its short leg (−) → 0V.
+- **LED:** pin 2 → 470 Ω resistor → the LED's long leg (+). Its short leg (−) → 0V. An LED only works one
+  way round: the short leg is on the side where the LED's rim is flat.
 - **Button A:** pin 5 → button → 0V. Pin 5 is what the micro:bit's own A button uses, so pressing this button
   is exactly like pressing A. The program doesn't need to know it's there.
 - **Button B:** pin 11 → button → 0V. The same again: pin 11 is button B.

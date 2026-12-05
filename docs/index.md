@@ -59,7 +59,8 @@ Fritzing was too fiddly to drag about by hand, and nobody wanted to do it again.
   own order) and a half-size breadboard, where Fritzing's picture had a full-size one.
 - **It shows things Fritzing never got:** the two breadboard buttons on pins 5 and 11, pins in use picked out
   on the breakout, the strips of five holes that are joined inside the breadboard shaded, and a key saying
-  what each wire is for.
+  what each wire is for. The LED shows which way round it goes: a longer, bent + leg, and a flat edge on
+  its rim by the − leg, as on a real LED.
 - **The resistor is 470 Ω**, from its bands (yellow, violet, brown, gold). The Fritzing file said 47 Ω.
 - **The diagram is the circuit, not a copy of the photo.** The real wires were too tangled to trace hole by
   hole, so it lays the same circuit out tidily.
