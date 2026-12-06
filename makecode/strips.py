@@ -5,7 +5,8 @@
 #   - strip 1 (data on pin 1) starts red, strip 2 (data on pin 8) starts blue
 #   - button A: next pattern on strip 1 (red, green, blue, rainbow, off)
 #   - button B: next pattern on strip 2
-#   - while you touch the logo: the LED on the breadboard (pin 2) is on
+#   - while you touch the logo: the LED on the breadboard (pin 2) is on, and the display shows a tick
+#     (back to the heart when you let go)
 #   The breadboard buttons on pins 5 and 11 work just like A and B.
 #   Brightness is kept low (32 out of 255), because the strips run from the micro:bit's 3V pin.
 
@@ -15,6 +16,7 @@ strip1.set_brightness(32)
 strip2.set_brightness(32)
 pattern1 = 0
 pattern2 = 2
+was_touched = False
 
 def show_strip1():
     if pattern1 == 0:
@@ -55,10 +57,15 @@ def on_button_pressed_b():
 input.on_button_pressed(Button.B, on_button_pressed_b)
 
 def on_forever():
-    if input.logo_is_pressed():
-        pins.digital_write_pin(DigitalPin.P2, 1)
-    else:
-        pins.digital_write_pin(DigitalPin.P2, 0)
+    global was_touched
+    if input.logo_is_pressed() != was_touched:
+        was_touched = input.logo_is_pressed()
+        if was_touched:
+            pins.digital_write_pin(DigitalPin.P2, 1)
+            basic.show_icon(IconNames.YES)
+        else:
+            pins.digital_write_pin(DigitalPin.P2, 0)
+            basic.show_icon(IconNames.HEART)
 basic.forever(on_forever)
 
 show_strip1()

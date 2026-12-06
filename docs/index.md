@@ -18,6 +18,17 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: The first strip lights up
+
+Strip 1 works on the real breadboard: button A steps it through red, green, blue, rainbow and off. Strip 2
+still needs its wires.
+
+Touching the logo didn't light the LED, and there was no way to tell whether the micro:bit wasn't feeling the
+touch or the LED wasn't getting it. So the program now shows the touch on the 5×5 display too (a tick while
+touched, the heart when not), in both the MicroPython and MakeCode versions. The tick showed, so the touch was
+fine: it was a loose wire. Lesson: when an output doesn't work, give the program a second way to show what it
+thinks is happening.
+
 ## 2026-12-05: An OLED screen, written ahead
 
 | The breadboard | What the screen should show |

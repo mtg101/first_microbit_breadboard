@@ -16,8 +16,9 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 
 ## 2. LED strips: build it
 
-- [ ] **Russell:** cut the 30-LED strip into two pieces of 8; wire the second piece's input end.
-- [ ] **Russell:** build it as in [strips.md](strips.md), flash `micropython/strips.py` and try it.
+Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
+
+- [ ] **Russell:** wire strip 2 (data on pin 8) and try B on it.
 - [ ] **Russell:** import `makecode/strips.mkcd`: does the NeoPixel extension come in, and are the blocks clean?
 - [ ] A photo of the real thing, `photos/strips_real.jpg`, on strips.md.
 - [ ] Share the MakeCode project; the link in the README and strips.md. Its `.hex` in `hex/`.

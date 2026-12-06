@@ -6,7 +6,8 @@ import neopixel
 #   strip 1: data on pin 1      strip 2: data on pin 8
 #   button A (on the micro:bit, or the breadboard button on pin 5): next pattern on strip 1
 #   button B (on the micro:bit, or the breadboard button on pin 11): next pattern on strip 2
-#   touch the logo (the gold oval on the front): the LED on pin 2 is on while you touch it
+#   touch the logo (the gold oval on the front): the LED on pin 2 is on while you touch it, and the display
+#   shows a tick (back to the heart when you let go)
 # Needs a micro:bit V2 (the touch logo).
 
 LEDS_PER_STRIP = 8
@@ -49,6 +50,7 @@ pattern2 = 2   # strip 2 starts blue
 show_pattern(strip1, PATTERNS[pattern1])
 show_pattern(strip2, PATTERNS[pattern2])
 display.show(Image.HEART)
+was_touched = False
 
 while True:
     if button_a.was_pressed():
@@ -61,9 +63,18 @@ while True:
         show_pattern(strip2, PATTERNS[pattern2])
         print("Strip 2:", PATTERNS[pattern2])
 
-    if pin_logo.is_touched():
-        pin2.write_digital(1)
-    else:
-        pin2.write_digital(0)
+    # The display shows the touch too (a tick while touched, the heart when not), so you can tell whether the
+    # touch is seen even if the LED doesn't light. Only redrawn when it changes.
+    touched = pin_logo.is_touched()
+    if touched != was_touched:
+        was_touched = touched
+        if touched:
+            pin2.write_digital(1)
+            display.show(Image.YES)
+            print("Logo: touched")
+        else:
+            pin2.write_digital(0)
+            display.show(Image.HEART)
+            print("Logo: let go")
 
     sleep(20)

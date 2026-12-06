@@ -50,7 +50,9 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 - strip 1 starts red, strip 2 starts blue, and the micro:bit shows a heart
 - **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, off
 - **B** (either B button): the next pattern on strip 2
-- **touch the logo** (the gold oval on the front, V2 only): the LED on pin 2 is on while you touch it
+- **touch the logo** (the gold oval on the front, V2 only): the LED on pin 2 is on while you touch it, and the
+  display shows a tick (back to the heart when you let go): if the tick shows but the LED stays off, the touch
+  is working and it's the LED's wiring
 
 ## The code
 
@@ -73,8 +75,8 @@ buttons. They're all in the program, though:
   on and off ("digital write pin", the LED on pin 2) gets no picture.
 - **The breadboard buttons are A and B.** They're wired to pins 5 and 11, the same pins as the micro:bit's own
   buttons, so the program can't tell them apart. In the simulator, click A and B on the micro:bit.
-- **Touch the logo** by clicking the gold oval on the simulator's micro:bit (V2): pin 2 goes on while it's
-  held. On the real breadboard, that lights the LED.
+- **Touch the logo** by clicking the gold oval on the simulator's micro:bit (V2): the display shows a tick
+  and pin 2 goes on while it's held. On the real breadboard, that lights the LED.
 
 ## Next
 
