@@ -39,7 +39,7 @@ resistor says 47 Ω), and won't be updated.
 |---|---|
 | [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
 | [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
-| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. Work in progress: not tried yet. |
+| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20 (or 13 and 14). Work in progress: not tried yet. |
 
 Each page has its diagram, the parts, what the program does, and its code: MicroPython in
 [micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).

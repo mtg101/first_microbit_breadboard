@@ -33,9 +33,13 @@ Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
 Written ahead and not tried: after the LED strips work. The MicroPython program has only run on the PC
 against a pretend screen (`tools/oled_preview.py`).
 
-- [ ] **Russell:** check the pin order on the OLED (some swap VCC and GND), wire it as in oled.md.
-- [ ] **Russell:** flash `micropython/oled.py`. Does the screen light up, the right way up? (If upside down:
-      `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?
+- [ ] **Russell:** check the pin order on the OLED (some swap VCC and GND), wire it as in oled.md: on pins 13
+      and 14 for now (no header pins on 19 and 20 yet), or 19 and 20 once they're headered.
+- [ ] **Russell:** flash `micropython/oled_pins13_14.py` (or `oled.py` on 19 and 20). Does the screen light up, the
+      right way up? (If upside down: `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?
+- [ ] **Russell:** header pins 19 and 20 on the breakout, without solder: Pimoroni's press-fit Hammer Header
+      (snap two off; check it suits the Kitronik board's holes first), or a breakout with them fitted (or a
+      Qwiic/STEMMA QT socket) for the new micro:bit. Then try `oled.py` on 19 and 20. MakeCode needs these.
 - [ ] **Russell:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
       it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
 - [ ] A photo, `photos/oled_real.jpg`, on oled.md. Then take "not tried yet" off oled.md, the README and the

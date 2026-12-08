@@ -25,6 +25,24 @@ Four wires, straight from the breakout to the OLED's pins:
 - The micro:bit has the pull-up resistors I2C needs built in, so no resistors.
 - I2C devices have addresses, so several can share pins 19 and 20. The OLED is usually `0x3C` (some are `0x3D`).
 
+## No header pins on 19 and 20?
+
+Some breakouts (like the Kitronik one here) have bare holes for 19 and 20. Without soldering, there's a
+MicroPython version on **pins 13 and 14**, which have header pins: [micropython/oled_pins13_14.py](micropython/oled_pins13_14.py).
+
+![The OLED on pins 13 and 14](diagrams/oled_pins13_14.png)
+
+- The same program, apart from two lines: `SCL_PIN = pin13` and `SDA_PIN = pin14`. Change one program, change
+  the other (`tools/oled_preview.py` checks they draw the same screen).
+- A V2 can do I2C on other pins: its own sensors are on a separate, internal I2C, so moving the outside one
+  doesn't upset them. (On a V1 it would: there, 19 and 20 are shared with the sensors.)
+- Pins 13 and 14 have no pull-up resistors on the micro:bit. Most OLED modules have their own, so it should
+  work; if it scrolls "No OLED" with the wires right, add a 4.7k resistor from each of pins 13 and 14 to 3V.
+- **MicroPython only:** MakeCode's OLED extension always uses pins 19 and 20.
+- Other free pins work too, but not the display's (3, 4, 6, 7, 9, 10) or the buttons' (5, 11).
+- No-solder ways to header 19 and 20: Pimoroni's press-fit "Hammer Header" (sold for the Pi Zero; snap off two),
+  or the friction trick for testing: a 2-pin header pushed in at a slant, with jumper wires' female ends on it.
+
 ## Parts
 
 - micro:bit V2, Kitronik edge connector breakout, half-size breadboard
@@ -70,8 +88,9 @@ start-up. Needs Pillow (`pip install pillow`).
 
 ## To try, on the real thing
 
-- Wire it up and flash `micropython/oled.py`. Does the screen light up, the right way up?
-- If it's upside down: in the program, swap `0xA1, 0xC8` for `0xA0, 0xC0`.
+- Wire it up and flash `micropython/oled.py` (or `oled_pins13_14.py`, on pins 13 and 14). Does the screen
+  light up, the right way up?
+- If it's upside down: in the program, swap `0xA1, 0xC8` for `0xA0, 0xC0` (in both versions).
 - Import `makecode/oled.mkcd` in MakeCode: does the OLED extension come in, and are the blocks clean?
 
 ## Then

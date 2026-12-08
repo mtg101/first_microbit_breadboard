@@ -3,7 +3,8 @@ of what the screen would show.
 
     python tools/oled_preview.py
 
-writes diagrams/oled_screen.png. It checks the program's screen driver without a real screen: the pretend
+writes diagrams/oled_screen.png. It also runs micropython/oled_pins13_14.py, the same program on pins 13 and 14,
+and checks it draws the same screen and sets up I2C on those pins. It checks the program's screen driver without a real screen: the pretend
 SSD1306 follows the same commands (where to write, then the bytes) and fills its memory the same way, so if the
 picture's right, the bytes sent are right. What it can't check: the real I2C wiring and timing, and the screen's
 own start-up.
@@ -19,6 +20,7 @@ from PIL import Image as PILImage
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = ROOT / "micropython" / "oled.py"
+VARIANTS = {PROGRAM: ("pin19", "pin20"), ROOT / "micropython" / "oled_pins13_14.py": ("pin13", "pin14")}
 OUT = ROOT / "diagrams" / "oled_screen.png"
 FRAMES = 4                     # how many times round the program's loop before taking the picture
 ARGS = {0x21: 2, 0x22: 2, 0xD5: 1, 0xA8: 1, 0xD3: 1, 0x8D: 1, 0x20: 1, 0xDA: 1, 0x81: 1, 0xD9: 1, 0xDB: 1}
@@ -92,9 +94,13 @@ def fake_microbit(screen):
     mb = types.ModuleType("microbit")
     frames = {"n": 0}
 
+    class Pin:
+        def __init__(self, name):
+            self.name = name
+
     class I2C:
         def init(self, freq=100000, sda=None, scl=None):
-            pass
+            screen.i2c_pins = (scl.name if scl else "pin19", sda.name if sda else "pin20")
 
         def scan(self):
             return [0x3C]
@@ -130,21 +136,39 @@ def fake_microbit(screen):
     mb.display = types.SimpleNamespace(show=lambda *a, **k: None, scroll=lambda *a, **k: None)
     mb.Image = types.SimpleNamespace(HAPPY=None)
     mb.sleep = sleep
-    mb.__all__ = ["i2c", "button_a", "button_b", "pin_logo", "microphone", "temperature", "display", "Image",
+    pins = [f"pin{n}" for n in range(21)]
+    for name in pins:
+        setattr(mb, name, Pin(name))
+    mb.__all__ = pins + ["i2c", "button_a", "button_b", "pin_logo", "microphone", "temperature", "display", "Image",
                   "sleep"]
     return mb
 
 
-def main():
+def run(program):
+    """Run a program against a fresh pretend micro:bit and screen; give back the screen."""
     screen = SSD1306()
     sys.modules["microbit"] = fake_microbit(screen)
-    code = compile(PROGRAM.read_text(encoding="utf-8"), str(PROGRAM), "exec")
+    code = compile(program.read_text(encoding="utf-8"), str(program), "exec")
     try:
         exec(code, {"__name__": "__main__"})
     except Stop:
         pass
-    screen.picture().save(OUT)
-    print(f"wrote {OUT}  (A pressed 3 times, B held, logo not touched, 21 C, sound level 140)")
+    return screen
+
+
+def main():
+    screens = {}
+    for program, pins in VARIANTS.items():
+        screen = run(program)
+        scl, sda = pins
+        assert screen.i2c_pins == pins, f"{program.name}: I2C on {screen.i2c_pins}, should be SCL {scl}, SDA {sda}"
+        screens[program] = screen
+        print(f"{program.name}: I2C SCL {scl}, SDA {sda}")
+    for program, screen in screens.items():
+        assert screen.ram == screens[PROGRAM].ram, f"{program.name} draws a different screen from oled.py"
+    screens[PROGRAM].picture().save(OUT)
+    print(f"both draw the same screen; wrote {OUT}  (A pressed 3 times, B held, logo not touched, 21 C, "
+          "sound level 140)")
 
 
 if __name__ == "__main__":

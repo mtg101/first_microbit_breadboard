@@ -6,6 +6,8 @@ from microbit import *
 #   how many times A has been pressed, whether B is held and the logo touched (V2),
 #   the temperature, and a bar for how loud it is (the V2's microphone)
 # Needs a micro:bit V2 (the touch logo and the microphone).
+# Another version, oled_pins13_14.py, is the same but on pins 13 and 14, for a breakout with no header pins
+# on 19 and 20. Change one, change the other.
 #
 # micro:bit MicroPython has no screen driver built in, so a small one is here, in this file: "Build current
 # file" puts just this one file on the micro:bit.
@@ -101,7 +103,11 @@ class OLED:
             i2c.write(self.address, page)
 
 
-i2c.init(freq=400000)          # fast I2C: a whole screen takes about 25 ms
+# The I2C pins: 19 and 20 are the micro:bit's own I2C pins (pull-up resistors built in).
+SCL_PIN = pin19
+SDA_PIN = pin20
+
+i2c.init(freq=400000, scl=SCL_PIN, sda=SDA_PIN)   # fast I2C: a whole screen takes about 25 ms
 found = i2c.scan()
 print("I2C addresses found:", [hex(a) for a in found])
 if 0x3C in found:

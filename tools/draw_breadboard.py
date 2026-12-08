@@ -6,6 +6,7 @@ writes, in diagrams/:
     led.svg / .png      the LED and the two buttons (what's in the photo)
     strips.svg / .png   the same, plus the two LED strips
     oled.svg / .png     an SSD1306 OLED screen on the I2C pins
+    oled_pins13_14.svg / .png   the same OLED on pins 13 and 14
 
 Why a script and not Fritzing: Fritzing is fiddly to drag about by hand, and its file can't be read or changed
 easily. Here each circuit is a short list of parts and wires (below), so changing the breadboard means changing
@@ -137,7 +138,25 @@ OLED = {
     ],
 }
 
-DIAGRAMS = {"led": LED, "strips": STRIPS, "oled": OLED}
+# The same OLED on pins 13 and 14, for a breakout with no header pins on 19 and 20 (MicroPython only).
+OLED_PINS13_14 = dict(OLED,
+    title="OLED on pins 13 and 14, for no headers on 19 and 20 (not tried yet)",
+    wires=[
+        {"from": "0V", "to": "e21", "colour": "black"},
+        {"from": "3V", "to": "e22", "colour": "red"},
+        {"from": "P13", "to": "e23", "colour": "yellow"},
+        {"from": "P14", "to": "e24", "colour": "blue"},
+    ],
+    notes=[
+        ("black", "0V to the OLED's GND."),
+        ("red", "3V to the OLED's VCC. SSD1306 modules run happily at 3V."),
+        ("yellow", "Pin 13 to SCL, the I2C clock."),
+        ("blue", "Pin 14 to SDA, the I2C data. For micropython/oled_pins13_14.py: MicroPython only, as MakeCode's"),
+        (None, "OLED extension always uses pins 19 and 20. No pull-ups on these pins, but most OLED modules have"),
+        (None, "their own. Check the labels on your OLED: some have GND and VCC the other way round."),
+    ])
+
+DIAGRAMS = {"led": LED, "strips": STRIPS, "oled": OLED, "oled_pins13_14": OLED_PINS13_14}
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "diagrams"
 

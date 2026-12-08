@@ -18,6 +18,17 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: The OLED on pins 13 and 14 too
+
+The Kitronik breakout has bare holes for pins 19 and 20, the micro:bit's I2C pins, and soldering two header
+pins that close together is hard going. A V2 can do I2C on other pins (its own sensors are on a separate,
+internal I2C), so the OLED program now comes in two versions: `oled.py` on 19 and 20, and `oled_pins13_14.py`
+on pins 13 and 14, which have header pins. The same program apart from two lines; the PC preview runs both and
+checks they draw the same screen. MakeCode's OLED extension only does 19 and 20, so the Blocks version still
+needs those headered.
+
+![The OLED on pins 13 and 14](media/2026-12-08-oled-pins13-14.webp)
+
 ## 2026-12-06: The first strip lights up
 
 Strip 1 works on the real breadboard: button A steps it through red, green, blue, rainbow and off. Strip 2
