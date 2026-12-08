@@ -26,7 +26,8 @@ Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
 ## 3. LED strips: more
 
 - [ ] The LEDs react to sound, from the micro:bit's microphone.
-- [ ] Moving patterns (a chaser, a twinkle), different on each strip.
+- [ ] **Russell:** try the chaser and scanner on the real strips (MicroPython and MakeCode).
+- [ ] More moving patterns: a twinkle.
 
 ## 4. OLED screen ([oled.md](oled.md)): try it
 
@@ -37,9 +38,10 @@ against a pretend screen (`tools/oled_preview.py`).
       and 14 for now (no header pins on 19 and 20 yet), or 19 and 20 once they're headered.
 - [ ] **Russell:** flash `micropython/oled_pins13_14.py` (or `oled.py` on 19 and 20). Does the screen light up, the
       right way up? (If upside down: `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?
-- [ ] **Russell:** header pins 19 and 20 on the breakout, without solder: Pimoroni's press-fit Hammer Header
-      (snap two off; check it suits the Kitronik board's holes first), or a breakout with them fitted (or a
-      Qwiic/STEMMA QT socket) for the new micro:bit. Then try `oled.py` on 19 and 20. MakeCode needs these.
+- [ ] **Russell:** header pins 19 and 20 with the Hammer Headers (ordered): snap off two, rest the breakout on
+      something solid right under the holes, tap them in. Do they hold firm, and does a jumper wire grip them?
+      Then try `oled.py` on 19 and 20. MakeCode needs these. (If they don't suit the Kitronik board's holes: a
+      breakout with 19 and 20 fitted, or a Qwiic/STEMMA QT socket, for the new micro:bit.)
 - [ ] **Russell:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
       it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
 - [ ] A photo, `photos/oled_real.jpg`, on oled.md. Then take "not tried yet" off oled.md, the README and the

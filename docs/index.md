@@ -18,6 +18,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: A chaser and a scanner
+
+Each LED on a WS2812B strip has its own little chip, so each can be its own colour: the strip's a list of
+colours, sent down the one data wire. Two moving patterns join red, green, blue and rainbow: a **chaser** (a
+blue light running round, with a fading tail) and a **scanner** (a red light bouncing back and forth).
+Moving patterns have to be redrawn every step, every 80 ms, not just when a button's pressed. Tried on the PC
+against a pretend strip; not on the real one yet.
+
 ## 2026-12-08: The OLED on pins 13 and 14 too
 
 The Kitronik breakout has bare holes for pins 19 and 20, the micro:bit's I2C pins, and soldering two header

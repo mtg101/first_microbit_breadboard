@@ -48,7 +48,9 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 ## What the program does
 
 - strip 1 starts red, strip 2 starts blue, and the micro:bit shows a heart
-- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, off
+- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, chaser, scanner, off
+  - **chaser:** a blue light running round the strip, with a fading tail, then starting again at the beginning
+  - **scanner:** a red light bouncing back and forth, its fading tail behind it
 - **B** (either B button): the next pattern on strip 2
 - **touch the logo** (the gold oval on the front, V2 only): the LED on pin 2 is on while you touch it, and the
   display shows a tick (back to the heart when you let go): if the tick shows but the LED stays off, the touch
@@ -66,6 +68,19 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 The two versions differ a little: MakeCode has its own brightness and rainbow blocks, so its rainbow is a
 smooth fade where MicroPython's is 8 set colours.
 
+### How the moving patterns work
+
+The other patterns are drawn once, when you press the button. The chaser and scanner have to be drawn again
+and again: every 80 ms the program works out the next step, clears the strip, sets the lit LED and its tail
+(the LEDs behind it at a quarter and a sixteenth of the brightness), and sends it with `show()`.
+
+- **Chaser:** the lit LED is at `step % 8`: 0, 1, ... 7, then 0 again. Its tail is behind it, wrapping round
+  the end the same way.
+- **Scanner:** there and back is 14 steps for 8 LEDs (0 up to 7, then 6 down to 1), so `step % 14`: under 8,
+  it's going up with its tail below; from 8, it's coming back, at `14 - place`, with its tail above.
+- In MicroPython, the main loop's 20 ms round checks the time (`running_time() // 80`) and draws a step when
+  it's moved on. In MakeCode, a second "forever" block does a step and pauses 80 ms.
+
 ## What the MakeCode simulator shows
 
 The simulator draws the two strips on a breadboard, wired up, but not the LED on pin 2 or the breadboard
@@ -81,4 +96,4 @@ buttons. They're all in the program, though:
 ## Next
 
 - The LEDs react to sound, from the micro:bit's microphone.
-- Different patterns on each strip, moving ones (a chaser, a twinkle).
+- More moving patterns (a twinkle), and the speed from a potentiometer.
