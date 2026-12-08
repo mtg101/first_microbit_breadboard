@@ -1,12 +1,14 @@
 from microbit import *
 import neopixel
+import random
 
 # LED strips: two WS2812B ("NeoPixel") strips, cut from one roll, powered from the micro:bit's 3V pin.
 # See strips.md.
 #   strip 1: data on pin 1      strip 2: data on pin 8
 #   button A (on the micro:bit, or the breadboard button on pin 5): next pattern on strip 1:
 #     red, green, blue, rainbow, chaser (a blue light running round, with a fading tail),
-#     scanner (a red light bouncing back and forth), sound (a meter: how loud it is, from the microphone), off
+#     scanner (a red light bouncing back and forth), twinkle (random LEDs sparkling and fading, in random
+#     colours), sound (a meter: how loud it is, from the microphone), off
 #   button B (on the micro:bit, or the breadboard button on pin 11): next pattern on strip 2
 #   touch the logo (the gold oval on the front): the LED on pin 2 is on while you touch it, and the display
 #   shows a tick (back to the heart when you let go)
@@ -17,8 +19,8 @@ LEDS_PER_STRIP = 8
 # 0 to 255. Kept low: 16 LEDs at full brightness would want far more power than the 3V pin can give.
 BRIGHTNESS = 32
 
-PATTERNS = ["red", "green", "blue", "rainbow", "chaser", "scanner", "sound", "off"]
-MOVING = ("chaser", "scanner")   # these are redrawn every step; the rest are drawn once
+PATTERNS = ["red", "green", "blue", "rainbow", "chaser", "scanner", "twinkle", "sound", "off"]
+MOVING = ("chaser", "scanner", "twinkle")   # these are redrawn every step; the rest are drawn once
 STEP_MS = 80                     # how long each step of a moving pattern lasts
 
 CHASER_COLOUR = (0, 0, 255)
@@ -84,6 +86,13 @@ def show_pattern(strip, pattern, step=0):
             draw_tail(strip, p, -1, SCANNER_COLOUR, wrap=False)                 # going up: tail below
         else:
             draw_tail(strip, there_and_back - p, +1, SCANNER_COLOUR, wrap=False)  # coming back: tail above
+    elif pattern == "twinkle":
+        # Every LED fades to three quarters of what it was (reading back what the strip has), and half the time
+        # one LED, picked at random, sparkles up in a random rainbow colour.
+        for i in range(LEDS_PER_STRIP):
+            strip[i] = tuple(c * 3 // 4 for c in strip[i])
+        if random.randint(0, 1) == 0:
+            strip[random.randint(0, LEDS_PER_STRIP - 1)] = dim(random.choice(RAINBOW))
     elif pattern == "sound":
         show_sound(strip, 0)             # just the "listening" light, until the main loop hears something
         return

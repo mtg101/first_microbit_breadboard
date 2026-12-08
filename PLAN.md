@@ -25,9 +25,8 @@ Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
 
 ## 3. LED strips: more
 
-- [ ] **Russell:** try the chaser and scanner on the real strips, and the sound meter's levels (bunched at the
-      quiet end, from the measured readings): does talking light 2 to 4 LEDs, a shout about 6? Then the MakeCode version of all three.
-- [ ] More moving patterns: a twinkle.
+- [ ] **Russell:** try the chaser, scanner and twinkle on the real strips. Then the MakeCode version of all the
+      patterns: are the blocks clean, and do the chaser, scanner, twinkle and sound meter work?
 
 ## 4. OLED screen ([oled.md](oled.md)): try it
 

@@ -48,9 +48,10 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 ## What the program does
 
 - strip 1 starts red, strip 2 starts blue, and the micro:bit shows a heart
-- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, chaser, scanner, sound, off
+- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, chaser, scanner, twinkle, sound, off
   - **chaser:** a blue light running round the strip, with a fading tail, then starting again at the beginning
   - **scanner:** a red light bouncing back and forth, its fading tail behind it
+  - **twinkle:** random LEDs sparkling up in random colours, each fading away
   - **sound:** a sound meter from the micro:bit's microphone: the louder it is, the further the bar goes,
     green, then yellow, then red at the top. It jumps up with a sound and falls back over about a second.
     **The first LED glows dim green even in silence:** that's how you can tell it's listening, not turned off.
@@ -74,14 +75,22 @@ smooth fade where MicroPython's is 8 set colours.
 
 ### How the moving patterns work
 
-The other patterns are drawn once, when you press the button. The chaser and scanner have to be drawn again
-and again: every 80 ms the program works out the next step, clears the strip, sets the lit LED and its tail
-(the LEDs behind it at a quarter and a sixteenth of the brightness), and sends it with `show()`.
+The other patterns are drawn once, when you press the button. The chaser, scanner and twinkle have to be drawn
+again and again: every 80 ms the program works out the next step and sends it with `show()`. For the chaser
+and scanner, that's clearing the strip and setting the lit LED and its tail (the LEDs behind it at a quarter
+and a sixteenth of the brightness).
 
 - **Chaser:** the lit LED is at `step % 8`: 0, 1, ... 7, then 0 again. Its tail is behind it, wrapping round
   the end the same way.
 - **Scanner:** there and back is 14 steps for 8 LEDs (0 up to 7, then 6 down to 1), so `step % 14`: under 8,
   it's going up with its tail below; from 8, it's coming back, at `14 - place`, with its tail above.
+- **Twinkle:** each step, every LED fades to three quarters of its brightness, and half the time one LED,
+  picked at random, sparkles up in a random colour. So each sparkle fades away over about a second, and
+  whatever the strip was showing fades out too.
+  - MicroPython reads each LED's colour back from the strip (`strip[i]`) to fade it.
+  - The MakeCode neopixel blocks can't read a colour back, so the MakeCode version keeps its own lists: how
+    brightly each LED is glowing, and its colour as a hue (0 to 359, round the rainbow), turned into a colour
+    with the `hsl` block.
 - In MicroPython, the main loop's 20 ms round checks the time (`running_time() // 80`) and draws a step when
   it's moved on. In MakeCode, a second "forever" block does a step and pauses 80 ms.
 - **Sound:** every 20 ms (a third "forever" in MakeCode), it reads the microphone, 0 (silent) to 255. The meter
@@ -112,4 +121,4 @@ buttons. They're all in the program, though:
 
 ## Next
 
-- More moving patterns (a twinkle), and the speed from a potentiometer.
+- The speed of the moving patterns from a potentiometer.

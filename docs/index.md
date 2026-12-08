@@ -18,6 +18,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: Twinkle
+
+A **twinkle** pattern: each step every LED fades a little, and now and then one, picked at random, sparkles
+up in a random colour. It's the first pattern where the two versions really work differently: MicroPython reads
+each LED's colour back from the strip to fade it, but MakeCode's neopixel blocks can't, so the MakeCode
+version keeps its own lists of each LED's glow and colour. The sound meter stays the last pattern before off.
+
 ## 2026-12-08: The strips hear you
 
 A **sound** pattern: a meter from the V2's microphone, green, yellow, then red at the top, jumping up with a
