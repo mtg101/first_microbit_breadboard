@@ -118,42 +118,42 @@ OLED = {
     "leds": [],
     "strips": [],
     "oleds": [
-        # The usual pin order. Some modules swap GND and VCC: check the labels on yours.
-        {"label": "OLED 128×64 (SSD1306)", "row": "a", "first_col": 21, "pins": ["GND", "VCC", "SCL", "SDA"],
+        # Russell's OLEDs, left to right: VCC, GND, SCL, SDA. Others have GND first: check the labels on yours.
+        {"label": "OLED 128×64 (SSD1306)", "row": "a", "first_col": 21, "pins": ["VCC", "GND", "SCL", "SDA"],
          "screen": ["micro:bit + OLED", "A pressed: 3", "B: held", "Logo: -", "Temp: 21 C"]},
     ],
     "wires": [
-        {"from": "0V", "to": "e21", "colour": "black"},
-        {"from": "3V", "to": "e22", "colour": "red"},
+        {"from": "3V", "to": "e21", "colour": "red"},
+        {"from": "0V", "to": "e22", "colour": "black"},
         {"from": "P19", "to": "e23", "colour": "yellow"},
         {"from": "P20", "to": "e24", "colour": "blue"},
     ],
     "notes": [
-        ("black", "0V to the OLED's GND."),
         ("red", "3V to the OLED's VCC. SSD1306 modules run happily at 3V."),
+        ("black", "0V to the OLED's GND."),
         ("yellow", "Pin 19 to SCL, the I2C clock."),
         ("blue", "Pin 20 to SDA, the I2C data. Pins 19 and 20 are the micro:bit's I2C pins, the two on their"),
         (None, "own at the breakout's right-hand end. The micro:bit has the pull-up resistors I2C needs built in."),
-        (None, "Check the labels on your OLED: some have GND and VCC the other way round."),
+        (None, "This OLED's pins are VCC, GND, SCL, SDA. Check the labels on yours: some have GND first."),
     ],
 }
 
 # The same OLED on pins 13 and 14, for a breakout with no header pins on 19 and 20 (MicroPython only).
 OLED_PINS13_14 = dict(OLED,
-    title="OLED on pins 13 and 14, for no headers on 19 and 20 (not tried yet)",
+    title="OLED on pins 13 and 14: doesn't work yet (MicroPython ignores the pins)",
     wires=[
-        {"from": "0V", "to": "e21", "colour": "black"},
-        {"from": "3V", "to": "e22", "colour": "red"},
+        {"from": "3V", "to": "e21", "colour": "red"},
+        {"from": "0V", "to": "e22", "colour": "black"},
         {"from": "P13", "to": "e23", "colour": "yellow"},
         {"from": "P14", "to": "e24", "colour": "blue"},
     ],
     notes=[
-        ("black", "0V to the OLED's GND."),
         ("red", "3V to the OLED's VCC. SSD1306 modules run happily at 3V."),
+        ("black", "0V to the OLED's GND."),
         ("yellow", "Pin 13 to SCL, the I2C clock."),
-        ("blue", "Pin 14 to SDA, the I2C data. For micropython/oled_pins13_14.py: MicroPython only, as MakeCode's"),
-        (None, "OLED extension always uses pins 19 and 20. No pull-ups on these pins, but most OLED modules have"),
-        (None, "their own. Check the labels on your OLED: some have GND and VCC the other way round."),
+        ("blue", "Pin 14 to SDA, the I2C data. For micropython/oled_pins13_14.py, which doesn't work yet: today's"),
+        (None, "micro:bit MicroPython ignores the I2C pins it's given and stays on 19 and 20 (see oled.md)."),
+        (None, "This OLED's pins are VCC, GND, SCL, SDA: check yours, some have GND first."),
     ])
 
 DIAGRAMS = {"led": LED, "strips": STRIPS, "oled": OLED, "oled_pins13_14": OLED_PINS13_14}

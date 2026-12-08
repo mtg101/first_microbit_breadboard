@@ -1,7 +1,9 @@
 from microbit import *
 
 # OLED on pins 13 and 14: the same as oled.py, but the screen's I2C wires go to pins 13 and 14, for a breakout
-# with no header pins on 19 and 20. See oled.md. Not tried on a real screen yet.
+# with no header pins on 19 and 20. See oled.md.
+# DOESN'T WORK YET: micro:bit V2 MicroPython (up to v2.1.2) ignores the pins given to i2c.init and stays on 19
+# and 20, so this scrolls "No OLED". Its source has been fixed since, but not released: see oled.md's gotcha.
 #   VCC -> 3V, GND -> 0V, SCL -> pin 13, SDA -> pin 14
 # MicroPython only: MakeCode's OLED extension always uses pins 19 and 20.
 # The screen shows:
@@ -104,9 +106,8 @@ class OLED:
             i2c.write(self.address, page)
 
 
-# The I2C pins: on a V2, I2C works on other pins too. Pins 13 and 14 have no pull-up resistors on the
-# micro:bit, but most OLED modules have their own. (If it says "No OLED": a 4.7k resistor from each of
-# pins 13 and 14 to 3V.) Don't use the display's pins (3, 4, 6, 7, 9, 10) or the buttons' (5, 11).
+# The I2C pins: 13 and 14 (once MicroPython honours them: see the top). They have no pull-up resistors on the
+# micro:bit, but the OLED modules here have their own.
 SCL_PIN = pin13
 SDA_PIN = pin14
 

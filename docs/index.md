@@ -18,6 +18,22 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: A gotcha: MicroPython ignores the I2C pins
+
+The OLED on pins 13 and 14 just scrolled "No OLED". The detective work, over the USB serial line with
+MicroPython's prompt: the lines read high even against the micro:bit's pull-down (so the OLED's own pull-ups
+were there: power and wires fine, no extra resistors); making the I2C signals by hand, a pin change at a time,
+the OLED answered at `0x3C`; but MicroPython's I2C didn't, on the 2021 beta `uflash` puts on or on the newest
+release, v2.1.2. The answer was in MicroPython's source: the V2's I2C set-up says `// TODO set pins`, and never
+moves them. It's fixed on GitHub but not released. So 19 and 20 it is, with the Hammer Headers. Lesson: when
+software takes a setting without complaint, check it actually used it.
+
+## 2026-12-08: The OLED's pins, the right way round
+
+Russell's OLEDs have their pins in the order VCC, GND, SCL, SDA, left to right; the diagrams had GND first, the
+other common order. Wiring power the wrong way round can kill the screen, so the diagrams (and the OLED
+pictures further down this log) now show VCC first: 3V to VCC, 0V to GND.
+
 ## 2026-12-08: Twinkle
 
 A **twinkle** pattern: each step every LED fades a little, and now and then one, picked at random, sparkles

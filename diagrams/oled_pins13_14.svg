@@ -19,7 +19,7 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 .end { text-anchor: end; }
 </style>
 <rect width="900" height="1400" fill="#fff"/>
-<text x="450.0" y="40" class="title">OLED on pins 13 and 14, for no headers on 19 and 20 (not tried yet)</text>
+<text x="450.0" y="40" class="title">OLED on pins 13 and 14: doesn't work yet (MicroPython ignores the pins)</text>
 <rect x="134.0" y="350" width="632.0" height="140" rx="6" fill="#151515"/>
 <rect x="164.0" y="352" width="572.0" height="30" fill="#000"/>
 <rect x="167.0" y="413" width="14" height="14" fill="#555"/>
@@ -562,10 +562,10 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 <circle cx="733.0" cy="1100" r="5" fill="#f2f2ef" stroke="#c9a227" stroke-width="2"/>
 <rect x="576" y="866" width="12" height="12" fill="#c9a227"/>
 <rect x="580" y="870" width="4" height="4" fill="#555"/>
-<text x="582" y="894" class="oledpin">GND</text>
+<text x="582" y="894" class="oledpin">VCC</text>
 <rect x="600" y="866" width="12" height="12" fill="#c9a227"/>
 <rect x="604" y="870" width="4" height="4" fill="#555"/>
-<text x="606" y="894" class="oledpin">VCC</text>
+<text x="606" y="894" class="oledpin">GND</text>
 <rect x="624" y="866" width="12" height="12" fill="#c9a227"/>
 <rect x="628" y="870" width="4" height="4" fill="#555"/>
 <text x="630" y="894" class="oledpin">SCL</text>
@@ -579,13 +579,13 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 <text x="511.0" y="1009" class="screen">Logo: -</text>
 <text x="511.0" y="1034" class="screen">Temp: 21 C</text>
 <rect x="530.0" y="1124" width="176" height="19" rx="4" fill="#fff" opacity="0.9"/><text x="618.0" y="1138" class="label">OLED 128×64 (SSD1306)</text>
-<path d="M606.0,420 C606.0,598.0 582,598.0 582,776" fill="none" stroke="#333" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
-<path d="M606.0,420 C606.0,598.0 582,598.0 582,776" fill="none" stroke="#222222" stroke-width="6" stroke-linecap="round"/>
-<rect x="600.0" y="414" width="12" height="12" rx="2" fill="#222"/>
-<rect x="576" y="770" width="12" height="12" rx="2" fill="#222"/>
-<path d="M582.0,420 C582.0,598.0 606,598.0 606,776" fill="none" stroke="#333" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
-<path d="M582.0,420 C582.0,598.0 606,598.0 606,776" fill="none" stroke="#d93030" stroke-width="6" stroke-linecap="round"/>
+<path d="M582.0,420 C582.0,598.0 582,598.0 582,776" fill="none" stroke="#333" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
+<path d="M582.0,420 C582.0,598.0 582,598.0 582,776" fill="none" stroke="#d93030" stroke-width="6" stroke-linecap="round"/>
 <rect x="576.0" y="414" width="12" height="12" rx="2" fill="#222"/>
+<rect x="576" y="770" width="12" height="12" rx="2" fill="#222"/>
+<path d="M606.0,420 C606.0,598.0 606,598.0 606,776" fill="none" stroke="#333" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
+<path d="M606.0,420 C606.0,598.0 606,598.0 606,776" fill="none" stroke="#222222" stroke-width="6" stroke-linecap="round"/>
+<rect x="600.0" y="414" width="12" height="12" rx="2" fill="#222"/>
 <rect x="600" y="770" width="12" height="12" rx="2" fill="#222"/>
 <path d="M486.0,420 C486.0,598.0 630,598.0 630,776" fill="none" stroke="#333" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
 <path d="M486.0,420 C486.0,598.0 630,598.0 630,776" fill="none" stroke="#f2c600" stroke-width="6" stroke-linecap="round"/>
@@ -641,18 +641,18 @@ text { font-family: Segoe UI, Helvetica, Arial, sans-serif; text-anchor: middle;
 <text x="726.0" y="450" class="pin">20</text>
 <text x="72" y="1182" class="head left">The wires</text>
 <line x1="72" y1="1203" x2="106" y2="1203" stroke="#333" stroke-width="9" stroke-linecap="round"/>
-<line x1="72" y1="1203" x2="106" y2="1203" stroke="#222222" stroke-width="6" stroke-linecap="round"/>
-<text x="122" y="1208" class="note left">0V to the OLED's GND.</text>
+<line x1="72" y1="1203" x2="106" y2="1203" stroke="#d93030" stroke-width="6" stroke-linecap="round"/>
+<text x="122" y="1208" class="note left">3V to the OLED's VCC. SSD1306 modules run happily at 3V.</text>
 <line x1="72" y1="1229" x2="106" y2="1229" stroke="#333" stroke-width="9" stroke-linecap="round"/>
-<line x1="72" y1="1229" x2="106" y2="1229" stroke="#d93030" stroke-width="6" stroke-linecap="round"/>
-<text x="122" y="1234" class="note left">3V to the OLED's VCC. SSD1306 modules run happily at 3V.</text>
+<line x1="72" y1="1229" x2="106" y2="1229" stroke="#222222" stroke-width="6" stroke-linecap="round"/>
+<text x="122" y="1234" class="note left">0V to the OLED's GND.</text>
 <line x1="72" y1="1255" x2="106" y2="1255" stroke="#333" stroke-width="9" stroke-linecap="round"/>
 <line x1="72" y1="1255" x2="106" y2="1255" stroke="#f2c600" stroke-width="6" stroke-linecap="round"/>
 <text x="122" y="1260" class="note left">Pin 13 to SCL, the I2C clock.</text>
 <line x1="72" y1="1281" x2="106" y2="1281" stroke="#333" stroke-width="9" stroke-linecap="round"/>
 <line x1="72" y1="1281" x2="106" y2="1281" stroke="#2f6fd9" stroke-width="6" stroke-linecap="round"/>
-<text x="122" y="1286" class="note left">Pin 14 to SDA, the I2C data. For micropython/oled_pins13_14.py: MicroPython only, as MakeCode's</text>
-<text x="122" y="1306" class="note left">OLED extension always uses pins 19 and 20. No pull-ups on these pins, but most OLED modules have</text>
-<text x="122" y="1326" class="note left">their own. Check the labels on your OLED: some have GND and VCC the other way round.</text>
+<text x="122" y="1286" class="note left">Pin 14 to SDA, the I2C data. For micropython/oled_pins13_14.py, which doesn't work yet: today's</text>
+<text x="122" y="1306" class="note left">micro:bit MicroPython ignores the I2C pins it's given and stays on 19 and 20 (see oled.md).</text>
+<text x="122" y="1326" class="note left">This OLED's pins are VCC, GND, SCL, SDA: check yours, some have GND first.</text>
 <text x="72" y="1360" class="note left">Shaded strips: each column's five holes (a–e, or f–j) are joined inside the breadboard.</text>
 </svg>
