@@ -4,7 +4,8 @@
 # What it does:
 #   - strip 1 (data on pin 1) starts red, strip 2 (data on pin 8) starts blue
 #   - button A: next pattern on strip 1: red, green, blue, rainbow, chaser (a blue light running round, with
-#     a fading tail), scanner (a red light bouncing back and forth), off
+#     a fading tail), scanner (a red light bouncing back and forth), sound (a meter: how loud it is, from the
+#     microphone, with the first LED a dim green even in silence, to show it's listening), off
 #   - button B: next pattern on strip 2
 #   - while you touch the logo: the LED on the breadboard (pin 2) is on, and the display shows a tick
 #     (back to the heart when you let go)
@@ -18,6 +19,8 @@ strip2.set_brightness(32)
 pattern1 = 0
 pattern2 = 2
 step = 0
+loudness = 0
+sound_levels = [1, 3, 7, 12, 19, 27, 37, 48]
 was_touched = False
 
 # The moving patterns, one step of them: 4 is the chaser, 5 the scanner. Colours are full brightness here; the
@@ -48,6 +51,26 @@ def draw_moving(strip_number: number, pattern: number):
             s.set_pixel_color(16 - place, neopixel.rgb(16, 0, 0))
     s.show()
 
+# The sound meter: loudness (0 to 255) as a bar, green, then yellow, then red at the top. sound_levels: how loud
+# it has to be for each LED to light, close together at the quiet end so talking lights a few (measured: a quiet
+# room 0, talking 6 to 17, shouting about 30, a clap 60 to 180). The first LED always glows dim green, even in
+# silence: it's listening.
+def draw_sound(strip_number: number):
+    s = strip1
+    if strip_number == 2:
+        s = strip2
+    s.clear()
+    s.set_pixel_color(0, neopixel.rgb(0, 64, 0))
+    for i in range(8):
+        if loudness >= sound_levels[i]:
+            if i < 5:
+                s.set_pixel_color(i, neopixel.rgb(0, 255, 0))
+            elif i < 7:
+                s.set_pixel_color(i, neopixel.rgb(255, 160, 0))
+            else:
+                s.set_pixel_color(i, neopixel.rgb(255, 0, 0))
+    s.show()
+
 def show_strip1():
     if pattern1 == 0:
         strip1.show_color(neopixel.colors(NeoPixelColors.RED))
@@ -59,6 +82,8 @@ def show_strip1():
         strip1.show_rainbow(1, 360)
     elif pattern1 == 4 or pattern1 == 5:
         draw_moving(1, pattern1)
+    elif pattern1 == 6:
+        draw_sound(1)
     else:
         strip1.clear()
         strip1.show()
@@ -74,19 +99,21 @@ def show_strip2():
         strip2.show_rainbow(1, 360)
     elif pattern2 == 4 or pattern2 == 5:
         draw_moving(2, pattern2)
+    elif pattern2 == 6:
+        draw_sound(2)
     else:
         strip2.clear()
         strip2.show()
 
 def on_button_pressed_a():
     global pattern1
-    pattern1 = (pattern1 + 1) % 7
+    pattern1 = (pattern1 + 1) % 8
     show_strip1()
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
     global pattern2
-    pattern2 = (pattern2 + 1) % 7
+    pattern2 = (pattern2 + 1) % 8
     show_strip2()
 input.on_button_pressed(Button.B, on_button_pressed_b)
 
@@ -112,6 +139,20 @@ def on_forever2():
         draw_moving(2, pattern2)
     basic.pause(80)
 basic.forever(on_forever2)
+
+# The sound meter: every 20 ms, so it keeps up. It jumps up with the sound and falls back slowly (1 each time,
+# about a second from full), so it doesn't just flicker.
+def on_forever3():
+    global loudness
+    if pattern1 == 6 or pattern2 == 6:
+        # Up with the sound, down slowly; never above full (48), so a loud clap doesn't keep it full for ages.
+        loudness = Math.min(48, Math.max(input.sound_level(), loudness - 1))
+        if pattern1 == 6:
+            draw_sound(1)
+        if pattern2 == 6:
+            draw_sound(2)
+    basic.pause(20)
+basic.forever(on_forever3)
 
 show_strip1()
 show_strip2()

@@ -48,9 +48,13 @@ For longer strips, or full brightness: a separate 5V supply on the rails, its 0V
 ## What the program does
 
 - strip 1 starts red, strip 2 starts blue, and the micro:bit shows a heart
-- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, chaser, scanner, off
+- **A** (either A button): the next pattern on strip 1: red, green, blue, rainbow, chaser, scanner, sound, off
   - **chaser:** a blue light running round the strip, with a fading tail, then starting again at the beginning
   - **scanner:** a red light bouncing back and forth, its fading tail behind it
+  - **sound:** a sound meter from the micro:bit's microphone: the louder it is, the further the bar goes,
+    green, then yellow, then red at the top. It jumps up with a sound and falls back over about a second.
+    **The first LED glows dim green even in silence:** that's how you can tell it's listening, not turned off.
+    (The V2 also lights its own small microphone LED, by the logo, while the microphone's on.)
 - **B** (either B button): the next pattern on strip 2
 - **touch the logo** (the gold oval on the front, V2 only): the LED on pin 2 is on while you touch it, and the
   display shows a tick (back to the heart when you let go): if the tick shows but the LED stays off, the touch
@@ -80,6 +84,17 @@ and again: every 80 ms the program works out the next step, clears the strip, se
   it's going up with its tail below; from 8, it's coming back, at `14 - place`, with its tail above.
 - In MicroPython, the main loop's 20 ms round checks the time (`running_time() // 80`) and draws a step when
   it's moved on. In MakeCode, a second "forever" block does a step and pauses 80 ms.
+- **Sound:** every 20 ms (a third "forever" in MakeCode), it reads the microphone, 0 (silent) to 255. The meter
+  takes whichever's bigger: the new reading, or its last level less 1, so it falls back slowly (about a second
+  from full) instead of flickering. It never goes above full, so a loud clap doesn't keep the bar full for ages.
+- **Each LED has its own level** to light at (`SOUND_LEVELS`): 1, 3, 7, 12, 19, 27, 37, 48. Close together at
+  the quiet end, so talking lights 2 to 4; wider apart at the loud end, so only a shout or a clap reaches the
+  top. Change them to make it more or less sensitive.
+- **Setting the scale:** the MicroPython version prints the loudest reading every half second (serial output,
+  `Sound: 17`). Measured close up: a quiet room 0 (dead flat: nothing to filter out), talking 6 to 17, shouting
+  about 30, a clap 60 to 180. A first guess of 160 for full, thinking talking would be 50 to 150, filled the
+  strip for a clap but lit one LED for a shout. Then 48 for full, evenly spread (6 a LED), made a shout fine but
+  talking only brightened the first LED: so the levels bunch up at the quiet end.
 
 ## What the MakeCode simulator shows
 
@@ -92,8 +107,9 @@ buttons. They're all in the program, though:
   buttons, so the program can't tell them apart. In the simulator, click A and B on the micro:bit.
 - **Touch the logo** by clicking the gold oval on the simulator's micro:bit (V2): the display shows a tick
   and pin 2 goes on while it's held. On the real breadboard, that lights the LED.
+- **Sound:** the simulator's micro:bit gets a sound-level slider when the program uses the microphone: drag it
+  to move the meter.
 
 ## Next
 
-- The LEDs react to sound, from the micro:bit's microphone.
 - More moving patterns (a twinkle), and the speed from a potentiometer.

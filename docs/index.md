@@ -18,6 +18,19 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: The strips hear you
+
+A **sound** pattern: a meter from the V2's microphone, green, yellow, then red at the top, jumping up with a
+sound and falling back over about a second. In silence a meter is just dark, and dark looks the same as off, so
+the first LED always glows dim green: it's listening.
+
+On the real strip it jumped for a clap but hardly moved for a shout. So the program printed the microphone's
+readings, and Claude read them off the USB serial port while Russell went quiet, talked, shouted and clapped: a
+quiet room 0, talking 6 to 17, shouting about 30, a clap 60 to 180. The guess of 160 for a full bar was far too
+high (it had assumed talking would be 50 to 150). At 48, evenly spread, a shout was fine but talking only
+brightened the first LED; so each LED now has its own level, bunched up at the quiet end (1, 3, 7, 12, 19, 27,
+37, 48), like a real level meter. Lesson: measure before choosing a scale.
+
 ## 2026-12-08: A chaser and a scanner
 
 Each LED on a WS2812B strip has its own little chip, so each can be its own colour: the strip's a list of
