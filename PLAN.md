@@ -46,6 +46,10 @@ I2C is too slow, so the OLED goes on 19 and 20.
       diagram's title.
 - [ ] Then with the strips: show each strip's pattern on the screen, and the sound bar driving the strips.
 - [ ] Pins 13 and 14: once a micro:bit MicroPython release has the I2C pins fix, try `oled_pins13_14.py` again.
+      Or, one day, without waiting: build MicroPython ourselves from the latest code on GitHub
+      (github.com/microbit-foundation/micropython-microbit-v2), which has the fix. That needs an ARM compiler
+      (`arm-none-eabi-gcc`) and the build steps in that repo's README; `tools/microbit_flash.py` could then flash
+      the `.hex` it makes. It's untested pre-release code, so it's only worth it if the headers don't do the job.
 
 ## 5. Decide: how should MakeCode versions be made from now on?
 
