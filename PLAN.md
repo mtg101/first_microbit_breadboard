@@ -36,7 +36,8 @@ I2C is too slow, so the OLED goes on 19 and 20.
 - [ ] **Russell:** header pins 19 and 20 with the Hammer Headers (ordered): snap off two, rest the breakout on
       something solid right under the holes, tap them in. Do they hold firm, and does a jumper wire grip them?
       (If they don't suit the Kitronik board's holes: a breakout with 19 and 20 fitted, or a Qwiic/STEMMA QT
-      socket, for the new micro:bit.)
+      socket, for the new micro:bit.) Pimoroni's guide and our notes for just two pins are in oled.md.
+      Afterwards: how it went (male or female, what worked) into oled.md and the devlog.
 - [ ] **Russell:** wire the OLED as in oled.md, on 19 and 20 (the diagram has your OLEDs' order: VCC, GND,
       SCL, SDA), and flash `micropython/oled.py`. Does the screen light up, the right way up? (If upside down:
       `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?

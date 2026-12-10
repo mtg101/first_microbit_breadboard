@@ -63,6 +63,13 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 - **MicroPython only:** MakeCode's OLED extension always uses pins 19 and 20.
 - No-solder ways to header 19 and 20: Pimoroni's press-fit "Hammer Header" (sold for the Pi Zero; snap off two),
   or the friction trick for testing: a 2-pin header pushed in at a slant, with jumper wires' female ends on it.
+  Pimoroni's guide: [Fitting hammer headers](https://learn.pimoroni.com/article/fitting-hammer-headers). It's
+  written for a whole 2×20 header on a Pi Zero, with the kit's acrylic jig, so with only two pins:
+  - Take the micro:bit out of the breakout first, and support the board right under the holes.
+  - Two pins take a whole tap between them, so press or tap very lightly (pliers, alternating ends), or use a
+    vice or G-clamp to squeeze them in slowly.
+  - The female header may be safer: you hit its plastic body, with no pin ends to bend. But it has to be cut to
+    length (you lose a socket), where male header snaps.
 
 ## Parts
 
