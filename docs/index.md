@@ -18,6 +18,15 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-10: Did the flash work?
+
+A flash went wrong today: the micro:bit showed a sad face and **506**, "file sent out of order", from flashing a
+second time while the board was still busy with the first. And nothing on the PC said so: copying the `.hex` to
+the MICROBIT drive had worked, and that's all the flashing script checked. The board does the rest itself, and
+when that fails it leaves `FAIL.TXT` on its drive saying why. So `microbit_flash.py` now waits for the drive to
+be ready before copying, then waits for the board to finish (its drive vanishes and comes back, about 20 seconds
+in all) and reads `FAIL.TXT`: "Flashed OK", or "Flash failed" and the reason. Lesson: "copied" isn't "worked".
+
 ## 2026-12-10: A demo for the club
 
 The OLED program now starts with a demo, for showing the students: "Catford Coding Club" in the screen's yellow

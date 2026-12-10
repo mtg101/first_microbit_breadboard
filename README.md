@@ -71,6 +71,12 @@ doesn't need to be called `main.py`: the flashing script builds it into the Micr
 the micro:bit runs it when it starts. It puts **MicroPython v2.1.2** on (the newest release), not the 2021 beta
 that uflash puts on (see below).
 
+It then waits for the micro:bit to finish (about 20 seconds) and says **Flashed OK**, or **Flash failed** with the
+reason. Copying the `.hex` onto the MICROBIT drive is only half of flashing: then the board writes it into itself,
+and if that goes wrong it shows a sad face and a number (like 506) and leaves `FAIL.TXT` on the drive saying why.
+The script reads that, so a failed flash can't pass for a good one. It also waits for the drive to be ready
+first: flashing again while it's still coming back from the last flash is what causes a 506.
+
 ## The .bat files
 
 The extension calls the commands `ufs` and `uflash`, but pip installs those as Python modules, not as commands

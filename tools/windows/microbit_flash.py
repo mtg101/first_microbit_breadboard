@@ -17,6 +17,13 @@ small area of flash, as a file called main.py, which MicroPython runs when the b
 add the lines for the file system to MicroPython's hex and copy the result onto the MICROBIT drive;
 the board flashes itself from it.
 
+Did it work? Copying the hex is only half of it: then the board writes it into itself, and the
+MICROBIT drive vanishes and comes back. If that goes wrong, the board shows a sad face and a number
+(506: "file sent out of order"), and leaves FAIL.TXT on the drive saying why. So this script waits
+for the drive to come back and looks for FAIL.TXT: "Flashed OK", or "Flash failed" with the reason
+(and exit code 1, so VS Code shows it). It also waits for the drive to be ready before copying:
+copying while it's still coming back from the last flash is how a 506 happens.
+
 Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 ones).
 The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
 """
@@ -25,6 +32,7 @@ import os
 import string
 import struct
 import sys
+import time
 
 # The MicroPython to use, kept next to this script. To change version, download the new hex from
 # https://github.com/microbit-foundation/micropython-microbit-v2/releases and change this line.
@@ -160,6 +168,39 @@ def find_microbit():
     return None
 
 
+def wait_for(ready, seconds):
+    """Check ready() every tenth of a second until it's true, for up to `seconds`. True if it came true."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if ready():
+            return True
+        time.sleep(0.1)
+    return ready()
+
+
+def drive_ready():
+    """The micro:bit's drive letter if its drive is there and readable (DETAILS.TXT can be seen), or None."""
+    root = find_microbit()
+    if root and os.path.exists(os.path.join(root, "DETAILS.TXT")):
+        return root
+    return None
+
+
+def check_flash(root):
+    """After copying: wait for the board to flash itself (its drive vanishes and comes back), then look for
+    FAIL.TXT. Gives back the reason it failed, or None if it worked."""
+    if not wait_for(lambda: not drive_ready(), 15):
+        return "the MICROBIT drive never went away, so the board may not have flashed. Unplug it, plug it back in, and try again."
+    if not wait_for(drive_ready, 30):
+        return "the MICROBIT drive didn't come back. Unplug it, plug it back in, and try again."
+    root = drive_ready()
+    fail = os.path.join(root, "FAIL.TXT")
+    if os.path.exists(fail):
+        with open(fail, errors="replace") as f:
+            return " ".join(f.read().split()) + " (from FAIL.TXT on the MICROBIT drive)"
+    return None
+
+
 def main(args):
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, RUNTIME)) as f:
@@ -171,14 +212,27 @@ def main(args):
         with open(args[0], "rb") as f:
             script = f.read()
     hex_text = build_hex(runtime_lines, script)
-    folder = args[1] if len(args) > 1 else find_microbit()
-    if not folder:
-        raise IOError("Unable to find micro:bit. Is it plugged in?")
+    to_board = len(args) < 2
+    if to_board:
+        # Wait for the drive to be ready: it may still be coming back from the last flash.
+        if not wait_for(drive_ready, 15):
+            raise IOError("Unable to find micro:bit. Is it plugged in?")
+        folder = drive_ready()
+    else:
+        folder = args[1]
     target = os.path.join(folder, "micropython.hex")
     what = os.path.basename(args[0]) if args else "MicroPython on its own"
     print("Flashing {} with {} to: {}".format(what, RUNTIME, target))
     with open(target, "w", newline="\n") as f:
         f.write(hex_text)
+        f.flush()
+        os.fsync(f.fileno())     # make sure it's all gone to the board before waiting for it
+    if to_board:
+        problem = check_flash(folder)
+        if problem:
+            print("Flash failed: " + problem)
+            sys.exit(1)
+        print("Flashed OK")
 
 
 if __name__ == "__main__":
