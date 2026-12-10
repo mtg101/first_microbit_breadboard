@@ -18,6 +18,32 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-10: Flashing the newest MicroPython, not a 2021 beta
+
+While starting a MicroPython sound test for Techno:bit, it turned out every program flashed from VS Code had been
+running on **MicroPython v2.0.0-beta.5**, a test version from March 2021: the board said so over USB serial
+(`os.uname()`). The extension flashes with `uflash`, and uflash carries its own copy of MicroPython built in,
+from when it was last released (2021). Updating uflash can't help (2.0.0 is the newest), and its option to use
+another MicroPython, `-r`, is still in its help but its code says "The 'runtime' flag is no longer supported."
+The whole desktop toolchain has gone quiet: the micro:bit Foundation's own tool is the browser editor at
+python.microbit.org, and MicroPython for the micro:bit's newest release is **v2.1.2** (October 2023).
+
+So `uflash.bat` now runs our own script, [microbit_flash.py](https://github.com/mtg101/first_microbit_breadboard/blob/main/tools/windows/microbit_flash.py),
+which does uflash's job with v2.1.2. The extension doesn't notice: it still runs `uflash <file>`.
+
+- **How it knows where the program goes:** MicroPython's hex has a little layout table (the Bluetooth code,
+  MicroPython itself, the file system), which the script reads instead of assuming. In v2.1.2 the file
+  system is at 0x6D000-0x73000, the same place uflash used; its last 4 KB is a scratch page.
+- **Checked before a board saw it:** `strips.py` read back out of the built hex matched byte for byte; for 300
+  programs of different sizes the file system came out the same as uflash's; every hex line's checksum right.
+- **A bug the checks caught:** a hex line holds only the bottom 16 bits of its address; the file system crosses
+  into the next 64 KB at 0x70000, and the first draft didn't say so, so any program over about 12 KB would have
+  landed on top of MicroPython. Fixed before it went near a board. Lesson: test the sizes you don't expect to
+  use, not just the one in front of you.
+- **The I2C pins gotcha (below) isn't fixed by this:** it was already tried on v2.1.2.
+- **Tried on the board:** `strips.py` flashed from VS Code this way works, and over USB serial the board says
+  `release='2.1.2'` (built 2023-10-30), with one file, `main.py`, 8,186 characters: the same as `strips.py`.
+
 ## 2026-12-08: A gotcha: MicroPython ignores the I2C pins
 
 The OLED on pins 13 and 14 just scrolled "No OLED". The detective work, over the USB serial line with

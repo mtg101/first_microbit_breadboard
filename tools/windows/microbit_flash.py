@@ -1,0 +1,189 @@
+"""Flash a MicroPython program onto a micro:bit V2, with the MicroPython of our choice.
+
+Usage:
+    py microbit_flash.py my_program.py              (flash it onto the micro:bit)
+    py microbit_flash.py my_program.py some_folder  (write micropython.hex into the folder instead)
+    py microbit_flash.py                            (flash MicroPython on its own, no program)
+
+Why this exists: VS Code's micro:bit extension flashes with `uflash`, and uflash always puts the
+MicroPython built into it on the board: a 2021 beta (v2.0.0-beta.5). Its option to use another
+(-r) no longer works, and uflash isn't updated any more. This script does uflash's job with the
+MicroPython file named in RUNTIME below. C:\\bin\\uflash.bat calls it, so the extension's "Build
+current file to Micro:Bit" uses it without knowing.
+
+How flashing works: a .hex file is a list of "put these bytes at this address" lines (Intel hex).
+MicroPython's hex fills most of the flash. Our program goes into MicroPython's file system, a
+small area of flash, as a file called main.py, which MicroPython runs when the board starts. So we
+add the lines for the file system to MicroPython's hex and copy the result onto the MICROBIT drive;
+the board flashes itself from it.
+
+Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 ones).
+The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
+"""
+
+import os
+import string
+import struct
+import sys
+
+# The MicroPython to use, kept next to this script. To change version, download the new hex from
+# https://github.com/microbit-foundation/micropython-microbit-v2/releases and change this line.
+RUNTIME = "micropython-microbit-v2.1.2.hex"
+
+# The flash layout table that MicroPython's build puts in its hex (see addlayouttable.py in
+# micropython-microbit-v2): 16-byte entries, the last one a header with two magic numbers, ending
+# at the end of a 4 KB page.
+LAYOUT_MAGIC1 = 0x597F30FE
+LAYOUT_MAGIC2 = 0xC1B1D79D
+REGION_FILE_SYSTEM = 3
+
+CHUNK_SIZE = 128        # the file system stores files in 128-byte chunks...
+CHUNK_DATA_SIZE = 126   # ...whose first and last bytes link to the previous and next chunk
+
+
+def read_hex(lines):
+    """Turn Intel hex lines into a dictionary {address: byte}, to look things up in."""
+    memory = {}
+    base = 0
+    for line in lines:
+        line = line.strip()
+        if not line.startswith(":"):
+            continue
+        record = bytes.fromhex(line[1:])
+        length, address, kind = record[0], (record[1] << 8) | record[2], record[3]
+        data = record[4:4 + length]
+        if kind == 0x00:                       # data
+            for i, byte in enumerate(data):
+                memory[base + address + i] = byte
+        elif kind == 0x02:                     # extended segment address
+            base = struct.unpack(">H", data)[0] << 4
+        elif kind == 0x04:                     # extended linear address (the top 16 bits)
+            base = struct.unpack(">H", data)[0] << 16
+    return memory
+
+
+def find_file_system(memory):
+    """Read MicroPython's flash layout table: where its file system starts and ends."""
+    def read(address, count):
+        return bytes(memory.get(address + i, 0xFF) for i in range(count))
+
+    for page_end in range(0x1000, 0x80001, 0x1000):
+        magic1, version, table_length, regions, page_size_log2, magic2 = struct.unpack(
+            "<IHHHHI", read(page_end - 16, 16))
+        if magic1 == LAYOUT_MAGIC1 and magic2 == LAYOUT_MAGIC2:
+            table_start = page_end - 16 - table_length
+            for n in range(regions):
+                region, _, page, length, _ = struct.unpack(
+                    "<BBHI8s", read(table_start + 16 * n, 16))
+                if region == REGION_FILE_SYSTEM:
+                    start = page << page_size_log2
+                    return start, start + length, 1 << page_size_log2
+    raise ValueError("no flash layout table in the MicroPython hex: is it a V2 hex?")
+
+
+def pack_main_py(script, space):
+    """Pack the program into file system chunks, as a file called main.py (as uflash does)."""
+    script = script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    # The first chunk starts: 0xFE (a file starts here), where the file ends in its last chunk
+    # (filled in below), the name's length (7), and the name.
+    header = b"\xFE\xFF\x07main.py"
+    first_size = CHUNK_SIZE - len(header) - 1
+    chunk = header + script[:first_size]
+    script = script[first_size:]
+    chunks = [bytearray(chunk + b"\xFF" * (CHUNK_SIZE - len(chunk)))]
+    while script:
+        number = len(chunks) + 1              # chunks are numbered from 1
+        chunks[-1][-1] = number               # the previous chunk's last byte points to this one
+        chunk = struct.pack("B", number - 1) + script[:CHUNK_DATA_SIZE]   # this one points back
+        script = script[CHUNK_DATA_SIZE:]
+        chunks.append(bytearray(chunk + b"\xFF" * (CHUNK_SIZE - len(chunk))))
+    end_offset = (len(chunk) - 1) % CHUNK_DATA_SIZE
+    chunks[0][1] = end_offset
+    if end_offset == 0:                       # the file ends exactly at a chunk's end: uflash
+        chunks[-1][-1] = len(chunks) + 1      # adds an empty chunk after it
+        chunks.append(bytearray(struct.pack("B", len(chunks)) + b"\xFF" * (CHUNK_SIZE - 1)))
+    data = b"".join(bytes(c) for c in chunks)
+    if len(data) > space:
+        raise ValueError("the program is too big for the file system ({} bytes of chunks, {} free)"
+                         .format(len(data), space))
+    return data
+
+
+def hex_records(address, data):
+    """Intel hex lines putting data at address, 16 bytes a line.
+
+    Each data line holds only the bottom 16 bits of its address; an "extended linear address" line
+    sets the top 16 bits for the lines after it. So one goes first, and another each time the data
+    crosses into the next 64 KB block (the file system crosses one at 0x70000).
+    """
+    def record(kind, address16, payload):
+        raw = struct.pack(">BHB", len(payload), address16, kind) + payload
+        return ":" + raw.hex().upper() + "{:02X}".format(-sum(raw) & 0xFF)
+
+    lines = []
+    top = None
+    for i in range(0, len(data), 16):
+        here = address + i
+        if here >> 16 != top:
+            top = here >> 16
+            lines.append(record(0x04, 0, struct.pack(">H", top)))
+        lines.append(record(0x00, here & 0xFFFF, data[i:i + 16]))
+    return lines
+
+
+def build_hex(runtime_lines, script):
+    """MicroPython's hex with the program added in its file system."""
+    lines = [line.strip() for line in runtime_lines if line.strip()]
+    if not script:
+        return "\n".join(lines) + "\n"
+    fs_start, fs_end, page_size = find_file_system(read_hex(lines))
+    # The file system's last page is MicroPython's scratch page, marked with one 0xFD byte.
+    scratch = fs_end - page_size
+    data = pack_main_py(script, scratch - fs_start)
+    added = hex_records(fs_start, data) + hex_records(scratch, b"\xFD")
+    # Put the new lines before the last two (the start address and the end-of-file line), as
+    # MicroPython's own build does with its layout table.
+    return "\n".join(lines[:-2] + added + lines[-2:]) + "\n"
+
+
+def find_microbit():
+    """The drive letter of the micro:bit (the drive called MICROBIT), or None."""
+    import ctypes
+    for letter in string.ascii_uppercase:
+        root = letter + ":\\"
+        if not os.path.exists(root):
+            continue
+        name = ctypes.create_unicode_buffer(261)
+        if ctypes.windll.kernel32.GetVolumeInformationW(root, name, 261, None, None, None, None, 0):
+            if name.value == "MICROBIT":
+                return root
+    return None
+
+
+def main(args):
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, RUNTIME)) as f:
+        runtime_lines = f.readlines()
+    script = b""
+    if args:
+        if not args[0].endswith(".py"):
+            raise ValueError("Python files must end in .py: " + args[0])
+        with open(args[0], "rb") as f:
+            script = f.read()
+    hex_text = build_hex(runtime_lines, script)
+    folder = args[1] if len(args) > 1 else find_microbit()
+    if not folder:
+        raise IOError("Unable to find micro:bit. Is it plugged in?")
+    target = os.path.join(folder, "micropython.hex")
+    what = os.path.basename(args[0]) if args else "MicroPython on its own"
+    print("Flashing {} with {} to: {}".format(what, RUNTIME, target))
+    with open(target, "w", newline="\n") as f:
+        f.write(hex_text)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Exception as e:
+        print("microbit_flash: " + str(e))
+        sys.exit(1)

@@ -62,8 +62,9 @@ breadboard). Change the list, then run `python tools/draw_breadboard.py` to redr
 
 The extension's *Build current file to Micro:Bit* flashes whichever file is open, so open
 [micropython/led.py](micropython/led.py) or [micropython/strips.py](micropython/strips.py) and build. The file
-doesn't need to be called `main.py`: uflash builds it into the MicroPython `.hex`, and the micro:bit runs it
-when it starts.
+doesn't need to be called `main.py`: the flashing script builds it into the MicroPython `.hex` as `main.py`, and
+the micro:bit runs it when it starts. It puts **MicroPython v2.1.2** on (the newest release), not the 2021 beta
+that uflash puts on (see below).
 
 ## The .bat files
 
@@ -71,10 +72,26 @@ The extension calls the commands `ufs` and `uflash`, but pip installs those as P
 Windows can find. Two tiny batch files fix that by passing everything on to Python:
 
 - `ufs.bat` runs `py -m microfs %*` (microfs = copying files on and off the micro:bit)
-- `uflash.bat` runs `py -m uflash %*` (flashing the MicroPython .hex)
+- `uflash.bat` runs `py C:\bin\microbit_flash.py %*` (flashing the MicroPython .hex). Until Dec 2026 it ran
+  `py -m uflash %*`, but uflash always puts its own built-in MicroPython on, a 2021 beta (v2.0.0-beta.5), and
+  its option to use another (`-r`) no longer works; uflash isn't updated any more.
+  [microbit_flash.py](tools/windows/microbit_flash.py) does uflash's job with the MicroPython named at its top
+  (now `micropython-microbit-v2.1.2.hex`). It's for the micro:bit V2 only. The old line is in the `.bat` as a
+  comment, to undo.
 
 The live copies are in `C:\bin`, which is on the PATH. Copies are kept in [tools/windows/](tools/windows/) so
-they're in git. On a new PC: `py -m pip install microfs uflash`, then put both `.bat` files in a folder on the PATH.
+they're in git; they serve every micro:bit project on the PC (Techno:bit too), so one day they may get a repo of
+their own (see the plan). On a new PC:
+
+1. `py -m pip install microfs`
+2. Put `ufs.bat`, `uflash.bat` and `microbit_flash.py` in `C:\bin`, and `C:\bin` on the PATH.
+3. Download `micropython-microbit-v2.1.2.hex` from
+   [MicroPython's releases](https://github.com/microbit-foundation/micropython-microbit-v2/releases) into
+   `C:\bin` (it's 1.2 MB, so it isn't kept here). For a newer MicroPython: download it there and change the
+   `RUNTIME` line at the top of `microbit_flash.py`.
+
+To check which MicroPython a board has: stop the program with Ctrl-C over USB serial, then
+`import os; print(os.uname())`.
 
 ## MakeCode versions for students
 

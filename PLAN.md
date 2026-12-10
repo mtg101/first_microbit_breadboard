@@ -17,7 +17,6 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 ## 2. LED strips: build it
 
 Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
-
 - [ ] **Russell:** wire strip 2 (data on pin 8) and try B on it.
 - [ ] **Russell:** import `makecode/strips.mkcd`: does the NeoPixel extension come in, and are the blocks clean?
 - [ ] A photo of the real thing, `photos/strips_real.jpg`, on strips.md.
@@ -77,3 +76,7 @@ I2C is too slow, so the OLED goes on 19 and 20.
 - The `microbit/` stubs folder (Joseph Fergusson's, for VS Code autocomplete) has a sub-folder with a space in
   its name (`properly set out`), and doesn't know the V2's extras (`neopixel`, `pin_logo`). Leave it alone;
   it's third-party.
+- **A repo of its own for the PC's micro:bit tools** (e.g. `microbit-tools`): `ufs.bat`, `uflash.bat` and
+  `microbit_flash.py` live in `C:\bin` and serve every micro:bit project (Techno:bit too), but their copies are
+  kept here in `tools/windows/`. Fine while they're a few small files; move them if they grow. A new repo needs
+  GitHub's free security protections turned on, like the others.
