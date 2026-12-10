@@ -18,6 +18,57 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-10: A demo for the club
+
+The OLED program now starts with a demo, for showing the students: "Catford Coding Club" in the screen's yellow
+strip with a shine sweeping across it, and the same in big letters scrolling along a wave in the blue part. A,
+B or the logo go to the readings screen; A and B together come back.
+
+![The demo, from the pretend screen](media/2026-12-10-oled-demo.webp)
+
+- **Two colours, one screen:** these OLEDs are yellow for the top 16 rows and blue for the rest. That's built
+  into the glass: the program only lights dots.
+- **One brightness for everything:** the first idea was the title fading in and out, but the SSD1306's brightness
+  setting is for the whole screen, so the scroller would have faded too. A shine sweeping across it instead.
+- **The wave stays still:** at first the wave moved left too, faster than the letters, so the hills ran
+  forwards through the words and it looked backwards, as if the letters were following the last one. A 1990s
+  scroller's wave stands still and the letters ride through it, the first letter leading.
+- **Fast enough:** the first version took 54 ms to draw each step, on top of 29 ms to send it: about 10 steps a
+  second, and jerky. This MicroPython has none of the usual speed-ups (no `@micropython.native` or `viper`, not
+  even copying part of a bytearray in one go), so the speed came from working everything out once at the start
+  (every column of the message in big letters, the wave, the title, drawn once with only the shine's 6 columns
+  changing): 19 ms to draw, about 17 steps a second. Lesson: on a micro:bit, measure first, then move work out
+  of the loop.
+- **The preview grew:** `tools/oled_preview.py` now saves the demo as an animation, in the screen's two colours,
+  and checks the buttons switch between the screens.
+
+## 2026-12-10: VS Code learns about the V2
+
+VS Code kept warning that `pin_logo`, `microphone` and `neopixel` don't exist, though they work on the board.
+Its idea of the micro:bit came from a `microbit` folder the VS Code extension had downloaded: stubs (descriptions
+of a module, for the editor) written for the V1, before the V2's logo, microphone and speaker. They're replaced
+by the micro:bit Foundation's own V2 stubs, the ones python.microbit.org uses, in `typings/`: now VS Code knows
+every V2 feature, with its help text, and the warnings are gone.
+
+## 2026-12-10: The OLED lights up, and a loose pin
+
+The Hammer Headers came, and two male pins on 19 and 20 went in with a few taps of a pair of pliers: no hammer
+needed. The OLED lit up with the program's screen, and then never changed, whatever was pressed.
+
+The micro:bit's LEDs had the clue: an error on line 103, the `i2c.write` that sends the picture to the screen.
+Over USB serial it was `OSError: [Errno 19] ENODEV`, the screen not answering. But only sometimes: left alone,
+the program ran for minutes, and 1,600 test sends at two speeds all got through. Pressing the buttons, or the
+board near 19 and 20, is what froze it. Hammer Headers are made to grip a Raspberry Pi's holes, and they sit
+looser in the Kitronik breakout's: which is also why they went in so easily.
+
+- **The program now copes:** a failed send is tried again, up to 3 times, setting the screen up again first;
+  after that it skips that picture rather than stopping. The LEDs show a happy face while the screen answers
+  and a confused one when it doesn't, and serial counts the missed pictures.
+- **Still to do:** a firm connection: push the pins home, or solder them (2.54 mm apart, a beginner's job).
+- Also learned: the board had `oled_pins13_14.py` on it, and it still worked, because MicroPython ignores those
+  pins and stays on 19 and 20 (the gotcha below). Pimoroni's [guide to fitting hammer headers](https://learn.pimoroni.com/article/fitting-hammer-headers)
+  is for a whole Pi header with a jig; two pins need a lighter touch.
+
 ## 2026-12-10: Flashing the newest MicroPython, not a 2021 beta
 
 While starting a MicroPython sound test for Techno:bit, it turned out every program flashed from VS Code had been

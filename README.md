@@ -7,6 +7,11 @@ Just my first VSCode project setup using Joseph Fergusson's micro:bit extension 
 
 It gets the library stubs, and can flash to device.
 
+(Its stubs turned out to be micro:bit V1 only, so VS Code warned that `pin_logo`, `microphone` and `neopixel`
+didn't exist. They're replaced by the micro:bit Foundation's own V2 stubs in [typings/](typings/), which VS Code
+reads by itself, and `pyrightconfig.json` turns off the "not resolved from source" warning they'd otherwise
+give: the source is on the micro:bit. Don't run the extension's "Fetch microbit modules" again.)
+
 To see extension output: output tab, then select microdot from the right.
 
 Flashing: initially wasn't working. Output showed can't find 'ufs' command so I made a .bat file for it. It does try alternatives but only the .bat worked. Had to do same for uflash. 
@@ -39,7 +44,7 @@ resistor says 47 Ω), and won't be updated.
 |---|---|
 | [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
 | [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
-| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. Work in progress: the screen answers, not shown anything yet. |
+| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. Starts with a demo (a shine across the title, a big wavy scroller), then the buttons, temperature and sound. Work in progress: the MicroPython version works on the real screen; the MakeCode one isn't tried yet. |
 
 Each page has its diagram, the parts, what the program does, and its code: MicroPython in
 [micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).

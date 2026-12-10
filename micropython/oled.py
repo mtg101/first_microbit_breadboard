@@ -1,10 +1,14 @@
 from microbit import *
+import math
 
-# OLED: a 128x64 SSD1306 OLED screen on the I2C pins. See oled.md. Not tried on a real screen yet.
+# OLED: a 128x64 SSD1306 OLED screen on the I2C pins. See oled.md.
 #   VCC -> 3V, GND -> 0V, SCL -> pin 19, SDA -> pin 20
-# The screen shows:
+# It starts with a demo: "Catford Coding Club" in the yellow strip at the top (two-colour screens are yellow
+# for the top 16 rows, blue below), with a shine sweeping across it, and the same in big letters scrolling
+# along a wave in the blue part. Press A, B or the logo for the readings screen:
 #   how many times A has been pressed, whether B is held and the logo touched (V2),
 #   the temperature, and a bar for how loud it is (the V2's microphone)
+# A and B together go back to the demo.
 # Needs a micro:bit V2 (the touch logo and the microphone).
 # Another version, oled_pins13_14.py, is the same but on pins 13 and 14, for a breakout with no header pins
 # on 19 and 20. Change one, change the other.
@@ -43,6 +47,11 @@ class OLED:
         self.pages = [bytearray(WIDTH + 1) for _ in range(PAGES)]
         for page in self.pages:
             page[0] = 0x40
+        self.set_up = False     # show() sets the screen up first
+        self.clear()
+        self.show()
+
+    def setup(self):
         for c in (0xAE,              # screen off while setting up
                   0xD5, 0x80,        # clock
                   0xA8, 0x3F,        # 64 rows
@@ -59,8 +68,6 @@ class OLED:
                   0xA6,              # white on black
                   0xAF):             # screen on
             self.command(c)
-        self.clear()
-        self.show()
 
     def command(self, c):
         i2c.write(self.address, bytes([0x00, c]))       # 0x00 first: "a command follows"
@@ -95,12 +102,25 @@ class OLED:
                 if fill or i in (0, w - 1) or j in (0, h - 1):
                     self.pixel(x + i, y + j)
 
-    def show(self):
-        for c in (0x21, 0, WIDTH - 1,    # columns 0 to 127
-                  0x22, 0, PAGES - 1):   # pages 0 to 7
-            self.command(c)
-        for page in self.pages:
-            i2c.write(self.address, page)
+    def show(self, pages=None):
+        """Send the picture: this screen's pages, or the ones given. True if it got there. A wobbly wire can make the screen miss a message (OSError),
+        so then try again, setting the screen up again first in case it lost power, up to 3 times; after that,
+        give up on this picture (False) rather than stop the program."""
+        for attempt in range(3):
+            try:
+                if not self.set_up:
+                    self.setup()
+                    self.set_up = True
+                for c in (0x21, 0, WIDTH - 1,    # columns 0 to 127
+                          0x22, 0, PAGES - 1):   # pages 0 to 7
+                    self.command(c)
+                for page in pages or self.pages:
+                    i2c.write(self.address, page)
+                return True
+            except OSError:
+                self.set_up = False
+                sleep(10)
+        return False
 
 
 # The I2C pins: 19 and 20 are the micro:bit's own I2C pins (pull-up resistors built in).
@@ -120,23 +140,128 @@ else:
         display.scroll("No OLED")
 
 oled = OLED(address)
-display.show(Image.HAPPY)
+
+
+# The demo. -----------------------------------------------------------------------------------------------------
+TITLE = "Catford Coding Club"
+MESSAGE = "Catford Coding Club   "   # the scroller's words; the spaces are the gap before they come round again
+
+# The demo has its own copy of the screen, 8 pages like the OLED's own, so the title is drawn into it just once.
+demo_pages = [bytearray(WIDTH + 1) for _ in range(PAGES)]
+for page in demo_pages:
+    page[0] = 0x40
+
+# Big letters: each dot twice as wide and twice as tall. A column of the font is 8 dots (a byte); doubled, it's
+# 16. MESSAGE_COLUMNS is every column of the message in big letters, worked out once at the start: 12 for each
+# letter (its 5 columns, each twice, and a gap of 2).
+MESSAGE_COLUMNS = []
+for ch in MESSAGE:
+    for col in range(6):
+        byte = FONT[(ord(ch) - 32) * 5 + col] if col < 5 else 0
+        tall = 0
+        for bit in range(8):
+            if byte >> bit & 1:
+                tall |= 3 << (bit * 2)
+        MESSAGE_COLUMNS.append(tall)
+        MESSAGE_COLUMNS.append(tall)
+
+# The wave: for each column of the screen, how far down the big letters' top is there. The blue part is 48 rows
+# tall and the letters 16, so the top could go from 0 to 32: a gentler 6 to 26 keeps the letters easy to read.
+# One whole wave across the screen. The wave stays still and the letters scroll through it, like a 1990s demo:
+# the first letter goes over each hill and the rest follow it, like a snake. (Moving the wave too, faster than
+# the letters, made them look as if they were following the last letter.)
+WAVE = [16 + round(10 * math.sin(x * 2 * math.pi / WIDTH)) for x in range(WIDTH + 1)]
+
+# The title, in the middle of the yellow strip: 4 rows down, so its 8 rows of dots straddle pages 0 and 1.
+x = (WIDTH - len(TITLE) * 6) // 2 + 1        # + 1: each page starts with its 0x40
+for ch in TITLE:
+    for col in range(5):
+        column = FONT[(ord(ch) - 32) * 5 + col] << 4
+        demo_pages[0][x + col] = column & 0xFF
+        demo_pages[1][x + col] = column >> 8
+    x += 6
+
+
+def flip(start):
+    """Turn 6 columns of the title strip, from start, the other way round, lit where they weren't: the shine.
+    Doing it again puts them back."""
+    for x in range(max(start, 1), min(start + 6, WIDTH + 1)):
+        demo_pages[0][x] ^= 0xFF
+        demo_pages[1][x] ^= 0xFF
+
+
+shine = -100      # where the shine is now
+
+
+def draw_demo(t):
+    """Draw step t of the demo into demo_pages. It's drawn 10 times a second or more, so it's written for speed:
+    no drawing dot by dot, and everything that can be worked out once already is."""
+    global shine
+    flip(shine)                   # put the title back where the shine was...
+    shine = t * 4 % 256 - 8
+    flip(shine)                   # ...and shine further along: across the title, then off the edge for a while
+
+    # The scroller: for each column of the blue part (pages 2 to 7), its column of the message, put as far down
+    # as the wave says.
+    columns = MESSAGE_COLUMNS
+    length = len(columns)
+    p = t * 3 % length            # the message's first column on the screen: 3 more each step scrolls it left
+    blue = demo_pages[2:]
+    p2, p3, p4, p5, p6, p7 = blue
+    for x in range(1, WIDTH + 1):
+        y = WAVE[x]                             # how far down this column's letter starts
+        tall = columns[p] << (y % 8)
+        p += 1
+        if p == length:
+            p = 0
+        p2[x] = p3[x] = p4[x] = p5[x] = p6[x] = p7[x] = 0
+        page = y // 8
+        blue[page][x] = tall & 0xFF
+        blue[page + 1][x] = tall >> 8 & 0xFF
+        blue[page + 2][x] = tall >> 16
+
+
+# Round and round: the demo, or the readings. --------------------------------------------------------------------
+demo = True       # start with the demo
+t = 0             # the demo's step
 presses = 0
+misses = 0
 
 while True:
-    if button_a.was_pressed():
-        presses += 1
+    if demo:
+        if button_a.was_pressed() or button_b.was_pressed() or pin_logo.is_touched():
+            demo = False          # any button: the readings
+            continue
+        draw_demo(t)
+        t += 1
+    else:
+        if button_a.is_pressed() and button_b.is_pressed():
+            demo = True           # A and B together: back to the demo
+            while button_a.is_pressed() or button_b.is_pressed():
+                sleep(10)         # wait for both to be let go...
+            button_a.was_pressed()
+            button_b.was_pressed()  # ...and forget those presses, or the demo would leave straight away
+            continue
+        if button_a.was_pressed():
+            presses += 1
 
-    oled.clear()
-    oled.text("micro:bit + OLED", 16, 0)
-    oled.rect(0, 10, WIDTH, 1)
-    oled.text("A pressed: " + str(presses), 0, 2)
-    oled.text("B: " + ("held" if button_b.is_pressed() else "-"), 0, 3)
-    oled.text("Logo: " + ("touched" if pin_logo.is_touched() else "-"), 0, 4)
-    oled.text("Temp: " + str(temperature()) + " C", 0, 5)
-    oled.text("Sound", 0, 7)
-    oled.rect(36, 56, 92, 8, fill=False)
-    oled.rect(38, 58, microphone.sound_level() * 88 // 255, 4)
-    oled.show()
+        oled.clear()
+        oled.text("micro:bit + OLED", 16, 0)
+        oled.rect(0, 10, WIDTH, 1)
+        oled.text("A pressed: " + str(presses), 0, 2)
+        oled.text("B: " + ("held" if button_b.is_pressed() else "-"), 0, 3)
+        oled.text("Logo: " + ("touched" if pin_logo.is_touched() else "-"), 0, 4)
+        oled.text("Temp: " + str(temperature()) + " C", 0, 5)
+        oled.text("Sound", 0, 7)
+        oled.rect(36, 56, 92, 8, fill=False)
+        oled.rect(38, 58, microphone.sound_level() * 88 // 255, 4)
 
-    sleep(50)
+    if oled.show(demo_pages if demo else None):
+        display.show(Image.HAPPY)
+    else:
+        # The screen didn't answer, even after 3 tries: a loose wire? Carry on, and try again next time.
+        display.show(Image.CONFUSED)
+        misses += 1
+        print("The screen didn't answer:", misses, "times")
+
+    sleep(10 if demo else 50)   # the demo: as fast as it goes (about 17 steps a second)

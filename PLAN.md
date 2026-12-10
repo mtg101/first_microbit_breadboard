@@ -29,22 +29,20 @@ Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
 
 ## 4. OLED screen ([oled.md](oled.md)): try it
 
-**On hold until the Hammer Headers arrive.** The OLED itself is fine (it answered at 0x3C, wired to pins 13 and
-14), but moving I2C away from pins 19 and 20 needs a new MicroPython release (oled.md's gotcha), and software
-I2C is too slow, so the OLED goes on 19 and 20.
+The MicroPython version works on 19 and 20, with Hammer Header pins; but they sit loose in the Kitronik
+board's holes, and a wobble made the screen stop answering (oled.md, "How the Hammer Headers went"). The
+program now retries rather than stopping.
 
-- [ ] **Russell:** header pins 19 and 20 with the Hammer Headers (ordered): snap off two, rest the breakout on
-      something solid right under the holes, tap them in. Do they hold firm, and does a jumper wire grip them?
-      (If they don't suit the Kitronik board's holes: a breakout with 19 and 20 fitted, or a Qwiic/STEMMA QT
-      socket, for the new micro:bit.) Pimoroni's guide and our notes for just two pins are in oled.md.
-      Afterwards: how it went (male or female, what worked) into oled.md and the devlog.
-- [ ] **Russell:** wire the OLED as in oled.md, on 19 and 20 (the diagram has your OLEDs' order: VCC, GND,
-      SCL, SDA), and flash `micropython/oled.py`. Does the screen light up, the right way up? (If upside down:
-      `0xA0, 0xC0` in place of `0xA1, 0xC8`.) Do A, B, the logo, the temperature and the sound bar work?
+- [ ] **Russell:** a firm connection on 19 and 20: the pins pushed fully home and upright, jumpers that grip,
+      or solder the two pins (a good first soldering job). Or a breakout with 19 and 20 fitted, or a
+      Qwiic/STEMMA QT socket, for the new micro:bit.
+- [ ] **Russell:** the demo looks right on the real screen (a proper 1990s scroller). Still to check: do A, B and
+      the logo go to the readings, and A and B together back to the demo?
+- [ ] MakeCode and the demo: the MakeCode OLED extension draws letter by letter and has no big letters or wave,
+      so the demo is MicroPython only for now. Worth a simpler MakeCode demo for the students?
 - [ ] **Russell:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
       it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
-- [ ] A photo, `photos/oled_real.jpg`, on oled.md. Then take "not tried yet" off oled.md, the README and the
-      diagram's title.
+- [ ] A photo, `photos/oled_real.jpg`, on oled.md: the demo running would be a good one.
 - [ ] Then with the strips: show each strip's pattern on the screen, and the sound bar driving the strips.
 - [ ] Pins 13 and 14: once a micro:bit MicroPython release has the I2C pins fix, try `oled_pins13_14.py` again.
       Or, one day, without waiting: build MicroPython ourselves from the latest code on GitHub

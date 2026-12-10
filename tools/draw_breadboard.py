@@ -112,7 +112,7 @@ STRIPS = {
 
 # An SSD1306 OLED screen on its own: four wires, straight from the breakout.
 OLED = {
-    "title": "OLED: a 128×64 screen on the I2C pins (not tried yet)",
+    "title": "OLED: a 128×64 screen on the I2C pins",
     "buttons": [],
     "resistors": [],
     "leds": [],

@@ -1,8 +1,7 @@
 # OLED: a 128×64 screen on the I2C pins
 
-> **Work in progress: not tried yet.** Written ahead, to try once the [LED strips](strips.md) are working.
-> Nothing here has been on a real screen: the MicroPython program has only run on a PC, against a pretend
-> screen (below), and the MakeCode version hasn't been opened in MakeCode.
+> **Work in progress.** The MicroPython version works on a real screen, on pins 19 and 20 (2026-12-10). The
+> MakeCode version hasn't been opened in MakeCode yet.
 
 A small OLED screen (the cheap, standard SSD1306 kind, 128×64 dots) on the micro:bit. No Pico needed: the
 micro:bit talks I2C, a two-wire way of talking to sensors and screens, on pins 19 and 20.
@@ -30,7 +29,7 @@ Four wires, straight from the breakout to the OLED's pins:
 
 Some breakouts (like the Kitronik one here) have bare holes for 19 and 20. There's a MicroPython version on
 **pins 13 and 14**, which have header pins: [micropython/oled_pins13_14.py](micropython/oled_pins13_14.py). **But
-it doesn't work yet:** see the gotcha below. For now, header 19 and 20 (the Hammer Headers in the plan).
+it doesn't work yet:** see the gotcha below. So 19 and 20 got header pins of their own: Hammer Headers (below).
 
 ### Gotcha: MicroPython ignores the I2C pins you give it
 
@@ -71,6 +70,23 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
   - The female header may be safer: you hit its plastic body, with no pin ends to bend. But it has to be cut to
     length (you lose a socket), where male header snaps.
 
+### How the Hammer Headers went (2026-12-10)
+
+- **"Hammer" overstates it:** two male pins snapped off went in easily, tapped with pliers.
+- **Easily is the problem:** they're made to grip a Pi's holes, and they don't grip the Kitronik board's as
+  firmly. The screen lit up and showed its first picture, then froze: the program had stopped, and the
+  micro:bit's LEDs scrolled an error on line 103, `i2c.write(...)` in `show()`. Over USB serial it was
+  `OSError: [Errno 19] ENODEV`: the screen didn't answer that message.
+- **Finding it:** left alone, the program ran for minutes without a fault, and 1,600 test sends (at 400 and 100
+  kHz) all got through; pressing the buttons, or the board near 19 and 20, froze it. So it's the pins moving
+  in their holes, not the code or the I2C speed. Turning it off and on didn't help: nothing was stuck.
+- **So the program now shrugs it off:** if a send fails, `show()` sets the screen up again (in case it lost
+  power for a moment) and tries again, up to 3 times. If it still fails, it gives up on that picture, not the
+  program: the LEDs show a confused face instead of the happy one, serial says how many pictures have been
+  missed, and the next picture tries again.
+- **The real fix is a firm connection:** the pins pushed fully home and upright, jumpers that grip, or soldering
+  the two pins (2.54 mm apart: a beginner's soldering job).
+
 ## Parts
 
 - micro:bit V2, Kitronik edge connector breakout, half-size breadboard
@@ -79,7 +95,27 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 
 ## What the program does
 
-![What the screen should show, from the pretend screen](diagrams/oled_screen.png)
+It starts with a **demo**, for showing off at the club:
+
+![The demo, from the pretend screen: "Catford Coding Club" with a shine sweeping across it, and big letters scrolling along a wave](diagrams/oled_demo.webp)
+
+- **The screens here are two-colour:** the top 16 rows (2 of the 8 pages) are yellow, the other 48 blue. The
+  colour is built into the screen: the program just lights dots, and the dots in the top strip come out yellow.
+- In the yellow strip, "Catford Coding Club", with a **shine** sweeping across it now and then: 6 columns turned
+  the other way round, lit where they weren't.
+- In the blue part, the same in **big letters** (each dot drawn twice as wide and twice as tall) **scrolling
+  along a wave**: each column of dots is moved down by a sine wave. The wave stays still and the letters
+  scroll through it, as in a 1990s demo: the first letter goes over the hill and the rest follow, like a snake.
+  (The first version moved the wave too, faster than the letters, and it looked backwards: as if they were
+  following the last letter.)
+- (Fading the title was the first idea, but the SSD1306 has one brightness for the whole screen: the scroller
+  would have faded too.)
+- It's drawn about 17 times a second. Drawing dot by dot was too slow, so the demo works out everything it can
+  at the start (each column of the message in big letters, the wave, the title) and writes whole bytes.
+
+**Press A, B or the logo** for the readings screen; **A and B together** go back to the demo.
+
+![The readings screen, from the pretend screen](diagrams/oled_screen.png)
 
 - the title, and a line under it
 - how many times **A** has been pressed
@@ -87,7 +123,8 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 - the **temperature** (the micro:bit's own sensor: it reads a bit warm, from the micro:bit itself)
 - a **sound** bar: how loud it is, from the micro:bit's microphone (MicroPython version only)
 
-If no screen answers, the micro:bit scrolls "No OLED": check the four wires.
+If no screen answers, the micro:bit scrolls "No OLED": check the four wires. While it's running, the LEDs show
+a happy face; a confused face means the screen stopped answering (a loose wire?), and the program keeps trying.
 
 ## The code
 
@@ -108,17 +145,20 @@ If no screen answers, the micro:bit scrolls "No OLED": check the four wires.
 
 ## Trying it without a screen
 
-`python tools/oled_preview.py` runs `micropython/oled.py` on the PC with a pretend micro:bit (A pressed 3
-times, B held, 21 °C, a middling sound) and a pretend SSD1306 that obeys the same commands, then saves what
-the screen would show: [diagrams/oled_screen.png](diagrams/oled_screen.png), the picture above. That checks
+`python tools/oled_preview.py` runs `micropython/oled.py` on the PC with a pretend micro:bit and a pretend
+SSD1306 that obeys the same commands, and saves what the screen would show: the demo, moving,
+[diagrams/oled_demo.webp](diagrams/oled_demo.webp), and the readings screen (A pressed 3 times, B held, 21 °C,
+a middling sound), [diagrams/oled_screen.png](diagrams/oled_screen.png): the pictures above. It also checks the
+buttons: it starts in the demo, A leaves it, and A and B together go back. That checks
 the driver's drawing and the bytes it sends; it can't check the wiring, the I2C timing or the screen's own
 start-up. Needs Pillow (`pip install pillow`).
 
 ## To try, on the real thing
 
-- Wire it up and flash `micropython/oled.py` (or `oled_pins13_14.py`, on pins 13 and 14). Does the screen
-  light up, the right way up?
-- If it's upside down: in the program, swap `0xA1, 0xC8` for `0xA0, 0xC0` (in both versions).
+- `micropython/oled.py` lights the screen. With a firm connection: do A, B, the logo, the temperature and the
+  sound bar all change as they should?
+- If it's ever upside down (another make of screen): in the program, swap `0xA1, 0xC8` for `0xA0, 0xC0` (in
+  both versions).
 - Import `makecode/oled.mkcd` in MakeCode: does the OLED extension come in, and are the blocks clean?
 
 ## Then
