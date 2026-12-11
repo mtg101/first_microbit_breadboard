@@ -18,6 +18,93 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: A compass, tried and dropped
+
+The last sensor: effect 8 was a compass. A compass rose with N, E, S and W turns as the micro:bit turns, the
+needle always pointing north, with the heading in big numbers and which way it's facing. The trick is turning
+the rose the other way by the heading. The needle swings round smoothly, and the short way: from 350° to 10° is
+20°, not 340°.
+
+The first version used MicroPython's own compass set-up: a game, tilting the micro:bit to light all 25 LEDs. On
+the breadboard it couldn't reach the bottom-right corner, the game gave up, and the program started it again,
+over and over, with A and B stuck. So now it sets itself up the way phones do: turn it round once, flat, while a
+ring fills in. The magnetometer reads the Earth's pull plus a steady pull from the board itself; a turn shows
+where the middle of its readings is, and taking that off leaves north. Over the serial prompt first: reading
+the raw magnetometer doesn't start the game, so this could work. 
+Then it calibrated, and north still wouldn't stay put. The magnetometer feels everything magnetic or electrical
+nearby: the breadboard's wires, the USB cable, the laptop. Fine on an empty table outdoors, hopeless in a
+classroom full of laptops. So the compass is gone again. Lesson: try a sensor where it'll really be used before
+polishing it; and a breadboard full of wires is the worst place for a compass.
+
+![A compass rose turning, its needle pointing north](media/2026-12-11-oled-compass.webp)
+
+## 2026-12-11: A screen that dims in the dark
+
+A seventh effect: the light level. The micro:bit's 25 LEDs can sense light as well as give it out, and the
+SSD1306 has a brightness setting, so the screen can follow the room: a sun whose rays grow with the light, the
+reading in big numbers, and in the dark the whole screen dims. Leaving the effect puts it back to full. The
+brightness is sent only when it changes, and again if the screen has to be set up afresh after a wobble. The
+PC preview's pretend screen now knows its brightness too, so the animation dims. How dim it should go is a
+guess for now: the effect prints the light level to serial, to tune it from real readings, as with the strips'
+sound meter.
+
+On the real micro:bit it looked backwards: 0 in the room, going up when the LEDs were covered. Two causes. The
+program showed its happy face on the LEDs every step, and the LEDs *are* the light sensor, so it hardly ever got
+a reading: the serial readings were 0, 0, 0, 156, 0. And with the face on, a hand over it reflected the face's
+own light back in, so covering read brighter. Now the face only changes when it has to, and the LEDs are off for
+this effect. What's left is real: the room was simply too dim to register, and a phone torch makes the number
+jump. Lessons: a sensor that's also a display shares its time with the display; and serial readings beat
+guessing (the first guess, reflection, was only half of it).
+
+![A sun whose rays shrink as it gets dark, the whole screen dimming](media/2026-12-11-oled-light.webp)
+
+## 2026-12-11: Too big to flash
+
+With the sensor effects, *Build current file* on `oled.py` did nothing at all. The flashing script was saying
+why, just not anywhere you'd see: the program, 22 KB, didn't fit MicroPython's 20 KB file system. A third of it
+is comments, which the micro:bit doesn't need, so now a program that's too big is flashed without them (the
+file keeps them). Each comment leaves a blank line, so an error on the micro:bit still points at the right line
+of the file. `oled.py` goes on at 15 KB. Lesson: when a tool "does nothing", look for where it's telling you why.
+
+## 2026-12-11: The sensors get effects too
+
+The readings screen is gone: its numbers became three more effects. A **thermometer** whose mercury rises to
+the temperature, a **sound wave** scrolling across from the microphone (with a little mic, so you know it's
+listening), and a **marble in a tray** that rolls downhill when you tilt the micro:bit, bouncing off the sides.
+So it's all one demo now, six effects, B and A to go round them, and the logo is free. The sound wave uses the
+loudness numbers measured for the LED strips, and the marble is a tiny physics engine: tilt is a push, friction
+slows it, and each bounce loses some speed. Upright lines are drawn 8 dots at a time (a whole byte of the
+screen), which keeps the sound wave quick. MakeCode gets the same screens in words.
+
+| The temperature | The sound | The tilt |
+|---|---|---|
+| ![A thermometer rising to 21 °C](media/2026-12-11-oled-temperature.webp) | ![A sound wave scrolling across](media/2026-12-11-oled-sound.webp) | ![A marble rolling round a tray](media/2026-12-11-oled-tilt.webp) |
+
+## 2026-12-11: More effects: a cube and a starfield
+
+The OLED demo has three effects now, all under the same shining "Catford Coding Club": the wave scroller, a
+**wireframe cube** tumbling in 3D, and a **starfield**. B and A step through them. The
+logo flips to the readings screen and back (so the readings no longer show whether it's touched), and in
+MakeCode, which can't draw fast enough for effects, it flips to a still title. The cube is 3D by perspective:
+divide by how far away a corner is, and the near ones come out bigger. The PC preview makes a moving picture of
+each, and checks the buttons; its pretend buttons now forget all their presses when asked, like the real ones.
+
+On the real micro:bit both ran smoothly, but the first starfield, flying *into* the screen with stars streaming
+out from the middle, didn't feel 3D: 128×64 is too small for stars to grow much. So now it's sideways, in 3
+layers: near stars move faster and are drawn as longer streaks, far ones creep along as dots. Parallax, like a
+train window. Lesson: on a tiny screen, show depth with speed, not size.
+
+| The cube | The starfield |
+|---|---|
+| ![A wireframe cube spinning](media/2026-12-11-oled-cube.webp) | ![Stars streaming past, the near ones faster](media/2026-12-11-oled-stars.webp) |
+
+## 2026-12-11: Goodbye, pins 13 and 14
+
+With the OLED working on 19 and 20 (Hammer Headers), the pins 13 and 14 version, its program and its diagram, is
+gone: it never worked, because MicroPython ignores the I2C pins it's given. The gotcha stays on
+[the OLED page](https://github.com/mtg101/first_microbit_breadboard/blob/main/oled.md), in case a MicroPython
+release fixes it: then it's two lines to change in `oled.py`.
+
 ## 2026-12-10: Did the flash work?
 
 A flash went wrong today: the micro:bit showed a sad face and **506**, "file sent out of order", from flashing a

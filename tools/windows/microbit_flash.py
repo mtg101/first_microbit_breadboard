@@ -24,15 +24,21 @@ for the drive to come back and looks for FAIL.TXT: "Flashed OK", or "Flash faile
 (and exit code 1, so VS Code shows it). It also waits for the drive to be ready before copying:
 copying while it's still coming back from the last flash is how a 506 happens.
 
+Too big? The file system has about 20 KB. A program that doesn't fit is flashed without its comments
+(the file on the PC keeps them): every line stays where it was, blank where a comment was, so the
+line numbers in error messages still match the file.
+
 Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 ones).
 The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
 """
 
+import io
 import os
 import string
 import struct
 import sys
 import time
+import tokenize
 
 # The MicroPython to use, kept next to this script. To change version, download the new hex from
 # https://github.com/microbit-foundation/micropython-microbit-v2/releases and change this line.
@@ -89,6 +95,19 @@ def find_file_system(memory):
     raise ValueError("no flash layout table in the MicroPython hex: is it a V2 hex?")
 
 
+class TooBig(ValueError):
+    pass
+
+
+def without_comments(script):
+    """The program with its comments taken out (by Python's own tokenizer, so a # inside a string is left
+    alone), and spaces at the ends of lines. Every line is kept, so line numbers still match."""
+    text = script.decode("utf-8").replace("\r\n", "\n")
+    tokens = [tok for tok in tokenize.generate_tokens(io.StringIO(text).readline) if tok.type != tokenize.COMMENT]
+    text = tokenize.untokenize(tokens)
+    return "\n".join(line.rstrip() for line in text.split("\n")).encode("utf-8")
+
+
 def pack_main_py(script, space):
     """Pack the program into file system chunks, as a file called main.py (as uflash does)."""
     script = script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
@@ -112,7 +131,7 @@ def pack_main_py(script, space):
         chunks.append(bytearray(struct.pack("B", len(chunks)) + b"\xFF" * (CHUNK_SIZE - 1)))
     data = b"".join(bytes(c) for c in chunks)
     if len(data) > space:
-        raise ValueError("the program is too big for the file system ({} bytes of chunks, {} free)"
+        raise TooBig("the program is too big for the file system ({} bytes of chunks, {} free)"
                          .format(len(data), space))
     return data
 
@@ -211,7 +230,12 @@ def main(args):
             raise ValueError("Python files must end in .py: " + args[0])
         with open(args[0], "rb") as f:
             script = f.read()
-    hex_text = build_hex(runtime_lines, script)
+    try:
+        hex_text = build_hex(runtime_lines, script)
+    except TooBig as e:
+        print("Too big with its comments ({}), so flashing it without them. Line numbers still match.".format(e))
+        script = without_comments(script)
+        hex_text = build_hex(runtime_lines, script)
     to_board = len(args) < 2
     if to_board:
         # Wait for the drive to be ready: it may still be coming back from the last flash.

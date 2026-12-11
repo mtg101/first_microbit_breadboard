@@ -1,7 +1,7 @@
 # OLED: a 128×64 screen on the I2C pins
 
-> **Work in progress.** The MicroPython version works on a real screen, on pins 19 and 20 (2026-12-10). The
-> MakeCode version hasn't been opened in MakeCode yet.
+> **Work in progress.** The MicroPython version works on a real screen, on pins 19 and 20 (2026-12-10), effects
+> and all (2026-12-11). The MakeCode version hasn't been opened in MakeCode yet.
 
 A small OLED screen (the cheap, standard SSD1306 kind, 128×64 dots) on the micro:bit. No Pico needed: the
 micro:bit talks I2C, a two-wire way of talking to sensors and screens, on pins 19 and 20.
@@ -27,39 +27,34 @@ Four wires, straight from the breakout to the OLED's pins:
 
 ## No header pins on 19 and 20?
 
-Some breakouts (like the Kitronik one here) have bare holes for 19 and 20. There's a MicroPython version on
-**pins 13 and 14**, which have header pins: [micropython/oled_pins13_14.py](micropython/oled_pins13_14.py). **But
-it doesn't work yet:** see the gotcha below. So 19 and 20 got header pins of their own: Hammer Headers (below).
+Some breakouts (like the Kitronik one here) have bare holes for 19 and 20. Moving the OLED to pins with header
+pins, like 13 and 14, looks easy in MicroPython, but **it doesn't work:** see the gotcha below. So 19 and 20 got
+header pins of their own: Hammer Headers (below). (MakeCode's OLED extension always uses 19 and 20 anyway.)
 
 ### Gotcha: MicroPython ignores the I2C pins you give it
 
 `i2c.init(scl=pin13, sda=pin14)` is accepted without a word, and the micro:bit V2's MicroPython carries on using
-pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026-12-08:
+pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026-12-08, with a copy of
+`oled.py` on pins 13 and 14 (since removed: it was the same apart from `SCL_PIN` and `SDA_PIN`):
 
 - **The wiring was fine.** Pins 13 and 14 read high even with the micro:bit's pull-down on (pin 15, with
   nothing on it, read low): the OLED's own pull-up resistors were there, so it had power and both wires
-  reached it. No extra resistors needed.
+  reached it. No extra resistors needed, even though 13 and 14 have none on the micro:bit.
 - **The OLED answered.** Making the I2C signals by hand, one pin change at a time, it answered at `0x3C`.
 - **MicroPython's I2C didn't,** on both the `uflash` one (v2.0.0-beta.5, 2021) and the newest release (v2.1.2,
   2023), with the pins either way round.
 - **Why:** in MicroPython's source, the V2 I2C set-up is just `// TODO set pins`: it never moves the pins.
   The code on GitHub has since been fixed (`uBit.i2c.redirect(...)`), but that's not in a release yet.
-- **So moving I2C away from pins 19 and 20 needs a new MicroPython release**, one with that fix. Until then,
-  the OLED goes on 19 and 20 (headered with Hammer Headers). Once a release has the fix,
-  `oled_pins13_14.py` should work as it is.
+- **So moving I2C away from pins 19 and 20 needs a new MicroPython release**, one with that fix. Once there is
+  one, changing the two lines in `oled.py` (`SCL_PIN = pin13`, `SDA_PIN = pin14`) should be all it takes.
 - I2C done in software (each pin change by hand) would work on any pins, but it's slow (about 1.4 ms a byte:
   1.4 seconds for a whole screen), so it's not being done here.
 - Two more things learned on the way: `uflash` (even the newest, 2.0.0) puts that 2021 beta MicroPython on
   with every program, and the MicroPython prompt over USB serial (Ctrl-C to stop the program) is a great way
   to poke at things like this.
 
-![The OLED on pins 13 and 14](diagrams/oled_pins13_14.png)
+### Header pins on 19 and 20
 
-- The same program, apart from two lines: `SCL_PIN = pin13` and `SDA_PIN = pin14`. Change one program, change
-  the other (`tools/oled_preview.py` checks they draw the same screen).
-- Pins 13 and 14 have no pull-up resistors on the micro:bit, but the OLED modules here have their own: no
-  extra resistors needed.
-- **MicroPython only:** MakeCode's OLED extension always uses pins 19 and 20.
 - No-solder ways to header 19 and 20: Pimoroni's press-fit "Hammer Header" (sold for the Pi Zero; snap off two),
   or the friction trick for testing: a 2-pin header pushed in at a slant, with jumper wires' female ends on it.
   Pimoroni's guide: [Fitting hammer headers](https://learn.pimoroni.com/article/fitting-hammer-headers). It's
@@ -95,9 +90,17 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 
 ## What the program does
 
-It starts with a **demo**, for showing off at the club:
+It's a **demo**, for showing off at the club: "Catford Coding Club" across the top, and an effect under it.
+**B** goes on to the next effect, **A** back to the one before, round and round. Three are just for show, and
+four show what the micro:bit's sensors are sensing:
 
-![The demo, from the pretend screen: "Catford Coding Club" with a shine sweeping across it, and big letters scrolling along a wave](diagrams/oled_demo.webp)
+| 1. The scroller | 2. The cube | 3. The starfield |
+|---|---|---|
+| ![Big letters scrolling along a wave](diagrams/oled_demo.webp) | ![A wireframe cube spinning in 3D](diagrams/oled_cube.webp) | ![Stars streaming past, the near ones faster](diagrams/oled_stars.webp) |
+| **4. The temperature** | **5. The sound** | **6. The tilt** |
+| ![A thermometer, the mercury rising to 21 °C](diagrams/oled_temperature.webp) | ![A microphone, and a sound wave scrolling across](diagrams/oled_sound.webp) | ![A marble rolling round a tray](diagrams/oled_tilt.webp) |
+| **7. The light** | | |
+| ![A sun whose rays shrink as it gets dark, the whole screen dimming](diagrams/oled_light.webp) | | |
 
 - **The screens here are two-colour:** the top 16 rows (2 of the 8 pages) are yellow, the other 48 blue. The
   colour is built into the screen: the program just lights dots, and the dots in the top strip come out yellow.
@@ -110,18 +113,54 @@ It starts with a **demo**, for showing off at the club:
   following the last letter.)
 - (Fading the title was the first idea, but the SSD1306 has one brightness for the whole screen: the scroller
   would have faded too.)
-- It's drawn about 17 times a second. Drawing dot by dot was too slow, so the demo works out everything it can
-  at the start (each column of the message in big letters, the wave, the title) and writes whole bytes.
+- It's drawn about 17 times a second. Drawing dot by dot was too slow, so the scroller works out everything it
+  can at the start (each column of the message in big letters, the wave, the title) and writes whole bytes.
+- The **cube**: its 8 corners are turned round two ways (by angles that grow at different speeds, so it
+  tumbles), then drawn with **perspective**: divided by how far away they are, so the near side comes out
+  bigger. Then its 12 edges, as straight lines of dots (Bresenham's way, whole numbers only).
+- The **starfield**: stars streaming past sideways, in 3 layers. The near ones move faster (like the view from
+  a train window: **parallax**) and are drawn as longer streaks; the far ones are single dots, creeping along.
+  There are fewer near ones. A star gone off the left starts again off the right, at a new height.
+  - The first starfield flew *into* the screen, stars streaming out from the middle (perspective, like the
+    cube). On the real 128×64 screen it didn't feel 3D: too small for the stars to grow much. Sideways, the
+    depth comes from speed instead, and that shows up even on a tiny screen.
 
-**Press A, B or the logo** for the readings screen; **A and B together** go back to the demo.
+The sensor effects:
 
-![The readings screen, from the pretend screen](diagrams/oled_screen.png)
+- The **temperature**: a thermometer, and the reading in big numbers. The mercury rises from 0 each time you
+  come to it, a fifth of the way to the reading each step, so it slows down as it gets there. The micro:bit's
+  sensor is inside its processor, so it reads a bit warm.
+- The **sound**: a sound wave from the microphone, with a little mic so you know it's listening. Each step adds
+  a line up and down from the middle, as tall as it's loud, on the right, and the rest move left. The height
+  goes by the square root of the loudness, as in the LED strips' sound meter (and with the same measured
+  numbers: a clap close up is about 48), so talking shows and only a clap or a shout fills it.
+- The **tilt**: a marble in a tray. Tilt the micro:bit and it rolls downhill (the accelerometer says which way
+  is down), faster the more it's tipped, slowing a little each step and bouncing off the sides. If it rolls the
+  wrong way (the screen turned round from the micro:bit), change `TILT_X` or `TILT_Y` in the program to `-1` or `1`.
+- The **light**: a sun whose rays grow with the light, the level in big numbers, and the **whole screen dims in
+  the dark**. The micro:bit's LEDs can sense light as well as give it out (`display.read_light_level()`: 0 dark
+  to 255 bright), and the SSD1306 has a brightness setting (its "contrast", command `0x81`, 0 to 255). The
+  brightness is 1 + 4 × the light level, so full from about 64 up; 1 is dim but still showing. The rays go by
+  the square root of the light, so dim light still shows some. Leave the effect and the screen's back to full
+  brightness. It prints the light level to serial about once a second, to set how dim it goes.
+  - **It needs a fair bit of light:** an ordinary dimly lit room reads 0 (so the screen dims, which is fair).
+    To demo it, **shine a phone torch on the top of the LEDs**: the number jumps up and the sun shines.
+  - **Only the top two rows of LEDs sense light** (on the V2): covering the bottom rows changes nothing.
+  - **The LEDs go off during this effect.** At first the program showed a happy face on them every step, and
+    the sensor read 0 nearly always, with the odd wild reading: the LEDs are the sensor, and showing a picture
+    on them every step kept it from getting a reading. Even shown just once, a hand over the face bounced its
+    light back into them, so covering them made the reading go *up*. Now the face only changes when it has to,
+    and the LEDs are off while the light's being read.
+- The effects drawn dot by dot (the cube, the stars, the sensors) only draw a few hundred dots a step, and
+  upright lines a byte (8 dots) at a time, so they run smoothly on the real micro:bit.
+- **No compass.** One was tried (2026-12-11, see the devlog) and dropped: the magnetometer is pulled about by
+  anything magnetic or electrical near it, the breadboard's own wires and the laptop included, so in a
+  classroom it would never point north for long. MicroPython's own compass set-up, `compass.calibrate()`, is
+  also a tilt-to-light-every-LED game that a breadboard can't easily play, and it holds the program up while it
+  runs. Reading `compass.get_x()` and friends doesn't start it, though, if it's ever tried again.
 
-- the title, and a line under it
-- how many times **A** has been pressed
-- whether **B** is held, and whether the **logo** is touched
-- the **temperature** (the micro:bit's own sensor: it reads a bit warm, from the micro:bit itself)
-- a **sound** bar: how loud it is, from the micro:bit's microphone (MicroPython version only)
+There used to be a readings screen too (how many times A was pressed, whether B was held, the temperature and a
+sound bar), behind a touch of the logo. The sensor effects took its place, so the logo isn't used now.
 
 If no screen answers, the micro:bit scrolls "No OLED": check the four wires. While it's running, the LEDs show
 a happy face; a confused face means the screen stopped answering (a loose wire?), and the program keeps trying.
@@ -139,24 +178,28 @@ a happy face; a confused face means the screen stopped answering (a loose wire?)
   (Import → Import File), which adds the OLED extension for you. If you paste the `.py` instead, add it first:
   Extensions → search "oled" → Tinkertanker's SSD1306.
   - The extension sends each letter to the screen separately, so redrawing the whole screen all the time would
-    flicker. The MakeCode version only redraws when something changes, and has no sound bar (it changes all
-    the time).
+    flicker, and moving effects are out. So the MakeCode version has the same idea in words: B and A go round
+    a title screen, the temperature, a sound bar (a row of `=`), which way it's tilted, and the light level (the
+    extension can't dim the screen). Each is only redrawn when what it shows changes.
   - The extension always uses address `0x3C`.
 
 ## Trying it without a screen
 
 `python tools/oled_preview.py` runs `micropython/oled.py` on the PC with a pretend micro:bit and a pretend
-SSD1306 that obeys the same commands, and saves what the screen would show: the demo, moving,
-[diagrams/oled_demo.webp](diagrams/oled_demo.webp), and the readings screen (A pressed 3 times, B held, 21 °C,
-a middling sound), [diagrams/oled_screen.png](diagrams/oled_screen.png): the pictures above. It also checks the
-buttons: it starts in the demo, A leaves it, and A and B together go back. That checks
+SSD1306 that obeys the same commands, and saves what the screen would show: each effect, moving, the
+`diagrams/oled_*.webp` pictures above. The pretend micro:bit is at 21 °C, hears quiet talking then loud claps, and
+is tilted round in a circle. It also checks: B and A go round the effects, every effect has the same title, the
+thermometer rises to the reading, the sound wave fits, the marble rolls and stays in its tray, and the light
+effect dims the screen (the pictures dim too) and leaving it puts it back. That checks
 the driver's drawing and the bytes it sends; it can't check the wiring, the I2C timing or the screen's own
 start-up. Needs Pillow (`pip install pillow`).
 
 ## To try, on the real thing
 
-- `micropython/oled.py` lights the screen. With a firm connection: do A, B, the logo, the temperature and the
-  sound bar all change as they should?
+- `micropython/oled.py` lights the screen, and the effects run smoothly. With a firm connection: does the
+  sideways starfield look deep? The sensor effects: does the temperature look right, does the wave jump when
+  you clap, and does the marble roll downhill (or the wrong way: `TILT_X`, `TILT_Y`)? Does the screen dim when
+  you cover the micro:bit, and is it bright enough in a normal room (serial shows the light level)?
 - If it's ever upside down (another make of screen): in the program, swap `0xA1, 0xC8` for `0xA0, 0xC0` (in
   both versions).
 - Import `makecode/oled.mkcd` in MakeCode: does the OLED extension come in, and are the blocks clean?

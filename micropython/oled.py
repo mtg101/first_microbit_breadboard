@@ -1,17 +1,22 @@
 from microbit import *
 import math
+import random
 
 # OLED: a 128x64 SSD1306 OLED screen on the I2C pins. See oled.md.
 #   VCC -> 3V, GND -> 0V, SCL -> pin 19, SDA -> pin 20
-# It starts with a demo: "Catford Coding Club" in the yellow strip at the top (two-colour screens are yellow
-# for the top 16 rows, blue below), with a shine sweeping across it, and the same in big letters scrolling
-# along a wave in the blue part. Press A, B or the logo for the readings screen:
-#   how many times A has been pressed, whether B is held and the logo touched (V2),
-#   the temperature, and a bar for how loud it is (the V2's microphone)
-# A and B together go back to the demo.
-# Needs a micro:bit V2 (the touch logo and the microphone).
-# Another version, oled_pins13_14.py, is the same but on pins 13 and 14, for a breakout with no header pins
-# on 19 and 20. Change one, change the other.
+# It starts with the demo: "Catford Coding Club" in the yellow strip at the top (two-colour screens are yellow
+# for the top 16 rows, blue below), with a shine sweeping across it, and an effect in the blue part:
+#   1. the same words in big letters, scrolling along a wave
+#   2. a wireframe cube, spinning in 3D
+#   3. a starfield: stars streaming past, the near ones faster
+# and three that show the micro:bit's sensors:
+#   4. a thermometer and the temperature
+#   5. a sound wave from the microphone, scrolling across
+#   6. a marble in a tray: tilt the micro:bit to roll it about (the accelerometer)
+#   7. a sun for the light level (the LEDs can sense light), and the screen dims in the dark
+# B goes on to the next effect, A back to the one before (round and round).
+# Needs a micro:bit V2 (the microphone).
+# Only pins 19 and 20 work: today's MicroPython ignores other pins given to i2c.init (see oled.md).
 #
 # micro:bit MicroPython has no screen driver built in, so a small one is here, in this file: "Build current
 # file" puts just this one file on the micro:bit.
@@ -36,10 +41,12 @@ FONT = (
 
 WIDTH = 128
 PAGES = 8          # the screen's 64 rows of dots come in 8 "pages" of 8 rows
+FULL = 0xCF        # the screen's usual brightness (its "contrast"), out of 255
 
 
 class OLED:
-    """A 128x64 SSD1306 screen. Draw into the micro:bit's copy of the screen, then show() sends it all."""
+    """A 128x64 SSD1306 screen. show(pages) sends a picture: 8 pages, each a 0x40 and then 128 bytes of dots.
+    On its own, show() sends the screen's own pages: blank, to start."""
 
     def __init__(self, address):
         self.address = address
@@ -48,8 +55,9 @@ class OLED:
         for page in self.pages:
             page[0] = 0x40
         self.set_up = False     # show() sets the screen up first
-        self.clear()
-        self.show()
+        self.contrast = FULL    # how bright: 0 to 255. Change it, and show() sends it
+        self.sent = FULL        # how bright the screen was last told to be
+        self.show()             # a blank screen, to start
 
     def setup(self):
         for c in (0xAE,              # screen off while setting up
@@ -61,7 +69,7 @@ class OLED:
                   0x20, 0x00,        # fill left to right, then page by page
                   0xA1, 0xC8,        # the right way up
                   0xDA, 0x12,        # how the rows are wired
-                  0x81, 0xCF,        # brightness
+                  0x81, FULL,        # brightness
                   0xD9, 0xF1,
                   0xDB, 0x40,
                   0xA4,              # show what's in memory
@@ -72,38 +80,9 @@ class OLED:
     def command(self, c):
         i2c.write(self.address, bytes([0x00, c]))       # 0x00 first: "a command follows"
 
-    def clear(self):
-        for page in self.pages:
-            for x in range(1, WIDTH + 1):
-                page[x] = 0
-
-    def pixel(self, x, y, on=True):
-        if 0 <= x < WIDTH and 0 <= y < PAGES * 8:
-            if on:
-                self.pages[y >> 3][x + 1] |= 1 << (y & 7)
-            else:
-                self.pages[y >> 3][x + 1] &= ~(1 << (y & 7))
-
-    def text(self, words, x, line):
-        """Write words at dot x (0-127) on a text line (0-7). Each letter is 6 dots wide: 21 fit on a line."""
-        page = self.pages[line]
-        for ch in words:
-            n = ord(ch) - 32
-            if not 0 <= n < 95:
-                n = ord("?") - 32
-            for col in range(5):
-                if 0 <= x + col < WIDTH:
-                    page[x + col + 1] = FONT[n * 5 + col]
-            x += 6
-
-    def rect(self, x, y, w, h, fill=True):
-        for i in range(w):
-            for j in range(h):
-                if fill or i in (0, w - 1) or j in (0, h - 1):
-                    self.pixel(x + i, y + j)
-
     def show(self, pages=None):
-        """Send the picture: this screen's pages, or the ones given. True if it got there. A wobbly wire can make the screen miss a message (OSError),
+        """Send the picture: the pages given, or this screen's own (blank). True if it got there. A wobbly wire
+        can make the screen miss a message (OSError),
         so then try again, setting the screen up again first in case it lost power, up to 3 times; after that,
         give up on this picture (False) rather than stop the program."""
         for attempt in range(3):
@@ -111,6 +90,11 @@ class OLED:
                 if not self.set_up:
                     self.setup()
                     self.set_up = True
+                    self.sent = FULL
+                if self.contrast != self.sent:
+                    self.command(0x81)           # brightness: the next byte says how bright
+                    self.command(self.contrast)
+                    self.sent = self.contrast
                 for c in (0x21, 0, WIDTH - 1,    # columns 0 to 127
                           0x22, 0, PAGES - 1):   # pages 0 to 7
                     self.command(c)
@@ -151,17 +135,23 @@ demo_pages = [bytearray(WIDTH + 1) for _ in range(PAGES)]
 for page in demo_pages:
     page[0] = 0x40
 
-# Big letters: each dot twice as wide and twice as tall. A column of the font is 8 dots (a byte); doubled, it's
-# 16. MESSAGE_COLUMNS is every column of the message in big letters, worked out once at the start: 12 for each
+
+def big_column(byte):
+    """Big letters: each dot twice as wide and twice as tall. This makes a column of the font (8 dots, a byte)
+    twice as tall: 16 dots. Drawing it twice makes it twice as wide."""
+    tall = 0
+    for bit in range(8):
+        if byte >> bit & 1:
+            tall |= 3 << (bit * 2)
+    return tall
+
+
+# MESSAGE_COLUMNS is every column of the message in big letters, worked out once at the start: 12 for each
 # letter (its 5 columns, each twice, and a gap of 2).
 MESSAGE_COLUMNS = []
 for ch in MESSAGE:
     for col in range(6):
-        byte = FONT[(ord(ch) - 32) * 5 + col] if col < 5 else 0
-        tall = 0
-        for bit in range(8):
-            if byte >> bit & 1:
-                tall |= 3 << (bit * 2)
+        tall = big_column(FONT[(ord(ch) - 32) * 5 + col] if col < 5 else 0)
         MESSAGE_COLUMNS.append(tall)
         MESSAGE_COLUMNS.append(tall)
 
@@ -193,16 +183,20 @@ def flip(start):
 shine = -100      # where the shine is now
 
 
-def draw_demo(t):
-    """Draw step t of the demo into demo_pages. It's drawn 10 times a second or more, so it's written for speed:
-    no drawing dot by dot, and everything that can be worked out once already is."""
+def draw_title(t):
+    """Step t of the shine across the title: the same whichever effect is on."""
     global shine
     flip(shine)                   # put the title back where the shine was...
     shine = t * 4 % 256 - 8
     flip(shine)                   # ...and shine further along: across the title, then off the edge for a while
 
-    # The scroller: for each column of the blue part (pages 2 to 7), its column of the message, put as far down
-    # as the wave says.
+
+# The effects. Each draws step t of itself into the blue part of demo_pages (pages 2 to 7: rows 16 to 63). They're
+# drawn 10 times a second or more, so they're written for speed: everything that can be worked out once already is.
+
+def draw_scroller(t):
+    """Effect 1: the message in big letters, scrolling along the wave. No drawing dot by dot: for each column of
+    the blue part, its column of the message, put as far down as the wave says."""
     columns = MESSAGE_COLUMNS
     length = len(columns)
     p = t * 3 % length            # the message's first column on the screen: 3 more each step scrolls it left
@@ -221,47 +215,314 @@ def draw_demo(t):
         blue[page + 2][x] = tall >> 16
 
 
-# Round and round: the demo, or the readings. --------------------------------------------------------------------
-demo = True       # start with the demo
+BLANK = [bytes([0x40]) + bytes(WIDTH)] * (PAGES - 2)    # the blue part's 6 pages, empty (0x40 at the front)
+
+
+def clear_blue(blank=BLANK):
+    """Empty the blue part, for the effects drawn dot by dot: a fresh copy of each empty page (quicker than
+    zeroing 128 bytes one at a time). Or give another 6 pages to start from, like the marble's tray."""
+    for page in range(2, PAGES):
+        demo_pages[page] = bytearray(blank[page - 2])
+
+
+def dot(x, y):
+    """Light one dot of the blue part: x from 0 to 127, y from 16 to 63 (the screen's rows). Dots off it are
+    left out."""
+    if 0 <= x < WIDTH and 16 <= y < 64:
+        demo_pages[y >> 3][x + 1] |= 1 << (y & 7)
+
+
+def vline(x, y0, y1):
+    """An up-and-down line of dots in column x, from row y0 down to row y1: a byte (8 rows) at a time where it
+    can, so it's much quicker than dot by dot."""
+    if not 0 <= x < WIDTH:
+        return
+    y0 = max(y0, 16)
+    y1 = min(y1, 63)
+    while y0 <= y1:
+        page = y0 >> 3
+        last = min(y1, page * 8 + 7)               # the last row of the line on this page
+        demo_pages[page][x + 1] |= (0xFF >> (7 - last + y0)) << (y0 & 7)
+        y0 = last + 1
+
+
+def disc(cx, cy, r):
+    """A filled circle: middle (cx, cy), radius r. An up-and-down line for each column across it, as long as
+    Pythagoras says. (r + 0.5 rounds it off: with just r, the columns at the very edge were single dots.)"""
+    rr = (r + 0.5) * (r + 0.5)
+    for dx in range(-r, r + 1):
+        half = int(math.sqrt(rr - dx * dx))
+        vline(cx + dx, cy - half, cy + half)
+
+
+def text(words, x, page):
+    """Small letters (5 by 7 dots, 6 apart) at dot x, on one page: 2 to 7 for the blue part."""
+    row = demo_pages[page]
+    for ch in words:
+        for col in range(5):
+            if 0 <= x + col < WIDTH:
+                row[x + col + 1] = FONT[(ord(ch) - 32) * 5 + col]
+        x += 6
+
+
+def big_text(words, x, page):
+    """Big letters (twice as wide, twice as tall: 12 dots apart) at dot x, on that page and the one below."""
+    top, bottom = demo_pages[page], demo_pages[page + 1]
+    for ch in words:
+        for col in range(5):
+            tall = big_column(FONT[(ord(ch) - 32) * 5 + col])
+            for _ in range(2):
+                if 0 <= x < WIDTH:
+                    top[x + 1] = tall & 0xFF
+                    bottom[x + 1] = tall >> 8
+                x += 1
+        x += 2
+
+
+def line(x0, y0, x1, y1):
+    """A straight line of dots from (x0, y0) to (x1, y1): Bresenham's way, with whole numbers only. err keeps
+    track of how far the dots have drifted from the true line; each step goes across, down, or both."""
+    dx = abs(x1 - x0)
+    dy = -abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx + dy
+    while True:
+        dot(x0, y0)
+        if x0 == x1 and y0 == y1:
+            return
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+
+
+# The cube: its 8 corners, each -1 or 1 across, up and deep. Corner number i is x * 4 + y * 2 + z (with 0 for -1),
+# so two corners share an edge when their numbers differ in just one bit: 12 edges.
+CORNERS = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+EDGES = [(i, j) for i in range(8) for j in range(i + 1, 8) if i ^ j in (1, 2, 4)]
+
+
+def draw_cube(t):
+    """Effect 2: a wireframe cube spinning in 3D. Each corner is turned round the up-down axis and then the
+    side-to-side one, by angles that grow with t, at different speeds so it tumbles. Then perspective: the
+    further away a corner is (z), the nearer the middle it's drawn."""
+    clear_blue()
+    a = t * 0.07
+    b = t * 0.045
+    ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+    points = []
+    for x, y, z in CORNERS:
+        x, z = x * ca + z * sa, z * ca - x * sa      # round the up-down axis
+        y, z = y * cb - z * sb, y * sb + z * cb      # round the side-to-side axis
+        z += 4                                       # the cube's middle is 4 away from us
+        # 34 sets the size: big, with a corner only now and then poking out of the blue part's 48 rows.
+        points.append((64 + round(x * 34 / z), 40 + round(y * 34 / z)))
+    for i, j in EDGES:
+        x0, y0 = points[i]
+        x1, y1 = points[j]
+        line(x0, y0, x1, y1)
+
+
+# The starfield, sideways: stars streaming past from right to left, in 3 layers. Near stars move faster than far
+# ones (like the view from a train window: parallax), and they're drawn longer, as streaks. That's what makes it look
+# deep. Each layer: how many stars, how many dots they move each step, and how long they're drawn. Fewer near ones.
+LAYERS = ((24, 1, 1), (12, 2, 2), (6, 4, 5))
+
+# Each star: [across, down, its layer's speed, its length]. They start anywhere; one that's gone off the left
+# starts again just off the right, at a new height.
+stars = [[random.randint(0, WIDTH - 1), random.randint(16, 63), speed, length]
+         for count, speed, length in LAYERS for _ in range(count)]
+
+
+def draw_stars(t):
+    """Effect 3: a starfield, flying sideways through space. Each star moves left by its speed, and is drawn as a
+    line of its length trailing behind it: whole numbers only, so it's quick."""
+    clear_blue()
+    for star in stars:
+        x, y, speed, length = star
+        x -= speed
+        if x < -length:
+            x = WIDTH + random.randint(0, 20)    # a bit past the edge, so they don't all come back in a line
+            star[1] = y = random.randint(16, 63)
+        star[0] = x
+        page = demo_pages[y >> 3]
+        bit = 1 << (y & 7)
+        for i in range(max(x, 0), min(x + length, WIDTH)):
+            page[i + 1] |= bit
+
+
+# The sensors. ---------------------------------------------------------------------------------------------------
+
+mercury = 0.0     # how high the thermometer's mercury is drawn, in degrees: it rises to the reading
+
+
+def draw_temperature(t):
+    """Effect 4: a thermometer, and the temperature in big letters. The micro:bit's sensor is inside its
+    processor, so it reads a bit warm. The mercury rises from 0 each time you come to this effect, a fifth of
+    the way to the reading each step: quick at first, then slowing down as it gets there."""
+    global mercury
+    clear_blue()
+    reading = temperature()
+    mercury += (reading - mercury) / 5
+    # The tube, rows 20 to 51, 0 degrees at the bottom and 40 at the top; the bulb under it, full of mercury.
+    vline(10, 20, 51)
+    vline(18, 20, 51)
+    for x in range(11, 18):
+        dot(x, 19)
+    disc(14, 56, 6)
+    top = 51 - round(max(0, min(40, mercury)) * 30 / 40)
+    for x in range(12, 17):
+        vline(x, top, 51)
+    for degrees in range(0, 41, 10):            # a mark every 10 degrees
+        y = 51 - degrees * 30 // 40
+        for x in range(20, 23):
+            dot(x, y)
+    # The reading: big numbers, a little degree ring, and a big C.
+    number = str(reading)
+    big_text(number, 36, 3)
+    x = 36 + 12 * len(number)
+    for dx, dy in ((1, 0), (2, 0), (0, 1), (3, 1), (0, 2), (3, 2), (1, 3), (2, 3)):
+        dot(x + dx, 24 + dy)
+    big_text("C", x + 6, 3)
+    text("Temperature", 36, 6)
+
+
+# The microphone icon, drawn from a little picture: each # is a dot.
+MIC = ("   ###   ",
+       "  #####  ",
+       "  #####  ",
+       "  #####  ",
+       "  #####  ",
+       "# ##### #",
+       "#  ###  #",
+       " #     # ",
+       "  #####  ",
+       "    #    ",
+       "    #    ",
+       "  #####  ")
+MIC_DOTS = [(x + 2, y + 34) for y, row in enumerate(MIC) for x, ch in enumerate(row) if ch == "#"]
+
+# The sound wave: how loud it was, for each of the last 112 steps, newest last. Drawn as a line up and down from
+# the middle (row 40) for each, so it scrolls left as new ones come in on the right.
+sound = [0] * 112
+SOUND_FULL = 48   # a clap, close up (measured for the LED strips: see strips.py)
+
+
+def draw_sound(t):
+    """Effect 5: a sound wave. The microphone gives 0 (silent) to 255; claps are about 48. Its square root sets
+    the height, as with the strips' meter: talking shows, and only a shout or a clap fills it."""
+    clear_blue()
+    level = min(microphone.sound_level(), SOUND_FULL)
+    sound.pop(0)
+    sound.append(int(23 * math.sqrt(level / SOUND_FULL)))
+    for i, h in enumerate(sound):
+        vline(16 + i, 40 - h, 40 + h)
+    for x, y in MIC_DOTS:
+        dot(x, y)
+
+
+# The tray: the blue part's 6 pages, empty but for a box round the edge: worked out once, then copied each step.
+TRAY = []
+for page in range(2, PAGES):
+    row = bytearray(BLANK[0])
+    for x in range(1, WIDTH + 1):
+        row[x] = (1 if page == 2 else 0) | (0x80 if page == PAGES - 1 else 0)   # the top and bottom
+    row[1] = row[WIDTH] = 0xFF                                                   # the sides
+    TRAY.append(bytes(row))
+
+# The marble: where it is and how fast it's rolling, across and down, in dots (and dots each step).
+marble = [64.0, 40.0, 0.0, 0.0]
+R = 4             # its radius
+# Which way is downhill. The accelerometer reads 1024 for the whole pull of gravity along one direction: x is
+# positive when the right side is lower, y when the logo end is. The screen's top is towards the logo here, so
+# a lower logo end means rolling up the screen: -1. If the marble rolls the wrong way, change these to -1 or 1.
+TILT_X = 1
+TILT_Y = -1
+
+
+def draw_tilt(t):
+    """Effect 6: a marble in a tray. Tilt the micro:bit and it rolls downhill, speeding up the more it's tipped,
+    slowing a little each step (friction), and bouncing off the sides, losing some speed each bounce."""
+    clear_blue(TRAY)
+    x, y, vx, vy = marble
+    vx = (vx + TILT_X * accelerometer.get_x() / 2000) * 0.98
+    vy = (vy + TILT_Y * accelerometer.get_y() / 2000) * 0.98
+    x += vx
+    y += vy
+    if x < 1 + R or x > WIDTH - 2 - R:
+        vx = -vx * 0.6
+        x = max(1 + R, min(WIDTH - 2 - R, x))
+    if y < 17 + R or y > 62 - R:
+        vy = -vy * 0.6
+        y = max(17 + R, min(62 - R, y))
+    marble[:] = [x, y, vx, vy]
+    disc(round(x), round(y), R)
+
+
+# The sun's 8 rays: which way each one points (across, down), worked out once.
+RAYS = [(math.cos(n * math.pi / 4), math.sin(n * math.pi / 4)) for n in range(8)]
+
+
+def draw_light(t):
+    """Effect 7: the light level, and the screen dims to suit. The micro:bit's LEDs can sense light as well as
+    give it out: read_light_level() gives 0 (dark) to 255 (bright). The sun's rays grow with it, and the screen's
+    brightness follows it, so in the dark it isn't glaring. The level goes to serial now and then: the numbers
+    for setting how dim it goes."""
+    clear_blue()
+    level = display.read_light_level()
+    if t % 17 == 0:
+        print("Light:", level)
+    oled.contrast = min(255, 1 + level * 4)      # 1: dim, but still showing; bright from a level of about 64
+    rays = round(13 * math.sqrt(level / 255))   # up to 13 dots long; the square root so dim light shows too
+    disc(26, 40, 6)
+    if rays:
+        for c, s in RAYS:
+            line(26 + round(9 * c), 40 + round(9 * s), 26 + round((9 + rays) * c), 40 + round((9 + rays) * s))
+    big_text(str(level), 60, 3)
+    text("Light", 60, 6)
+
+
+EFFECTS = (draw_scroller, draw_cube, draw_stars, draw_temperature, draw_sound, draw_tilt, draw_light)
+
+
+# Round and round. ----------------------------------------------------------------------------------------------
+effect = 0        # which effect: B goes on one, A back one
 t = 0             # the demo's step
-presses = 0
 misses = 0
+face = None      # what the LEDs show: "happy", "confused" or "off". Only changed when it needs to
 
 while True:
-    if demo:
-        if button_a.was_pressed() or button_b.was_pressed() or pin_logo.is_touched():
-            demo = False          # any button: the readings
-            continue
-        draw_demo(t)
-        t += 1
-    else:
-        if button_a.is_pressed() and button_b.is_pressed():
-            demo = True           # A and B together: back to the demo
-            while button_a.is_pressed() or button_b.is_pressed():
-                sleep(10)         # wait for both to be let go...
-            button_a.was_pressed()
-            button_b.was_pressed()  # ...and forget those presses, or the demo would leave straight away
-            continue
-        if button_a.was_pressed():
-            presses += 1
+    change = 0
+    if button_a.was_pressed():
+        change = -1
+    if button_b.was_pressed():
+        change += 1
+    if change:
+        effect = (effect + change) % len(EFFECTS)
+        mercury = 0.0             # the thermometer rises again each time you come to it
+        oled.contrast = FULL      # and the screen's back to full brightness after the light effect
+    draw_title(t)
+    EFFECTS[effect](t)
+    t += 1
 
-        oled.clear()
-        oled.text("micro:bit + OLED", 16, 0)
-        oled.rect(0, 10, WIDTH, 1)
-        oled.text("A pressed: " + str(presses), 0, 2)
-        oled.text("B: " + ("held" if button_b.is_pressed() else "-"), 0, 3)
-        oled.text("Logo: " + ("touched" if pin_logo.is_touched() else "-"), 0, 4)
-        oled.text("Temp: " + str(temperature()) + " C", 0, 5)
-        oled.text("Sound", 0, 7)
-        oled.rect(36, 56, 92, 8, fill=False)
-        oled.rect(38, 58, microphone.sound_level() * 88 // 255, 4)
-
-    if oled.show(demo_pages if demo else None):
-        display.show(Image.HAPPY)
-    else:
+    ok = oled.show(demo_pages)
+    if not ok:
         # The screen didn't answer, even after 3 tries: a loose wire? Carry on, and try again next time.
-        display.show(Image.CONFUSED)
         misses += 1
         print("The screen didn't answer:", misses, "times")
+    # The LEDs: a happy face while the screen answers, a confused one when it doesn't. But off for the light
+    # effect: the LEDs are also the light sensor, and a hand over them bounced the face's own light back into them.
+    # And only changed when it needs to: showing a picture every step kept the sensor from getting a reading.
+    now = "off" if EFFECTS[effect] is draw_light else "happy" if ok else "confused"
+    if now != face:
+        if now == "off":
+            display.clear()
+        else:
+            display.show(Image.HAPPY if ok else Image.CONFUSED)
+        face = now
 
-    sleep(10 if demo else 50)   # the demo: as fast as it goes (about 17 steps a second)
+    sleep(10)   # as fast as it goes (about 17 steps a second)

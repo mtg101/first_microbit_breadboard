@@ -3,20 +3,26 @@ of what the screen would show.
 
     python tools/oled_preview.py
 
-writes diagrams/oled_screen.png (the readings screen) and diagrams/oled_demo.webp (the demo, moving: about a
-second and a half of it). It also checks the buttons: the program starts in the demo, A goes to the readings, and
-touching the logo then A and B together goes back to the demo. And it runs micropython/oled_pins13_14.py, the
-same program on pins 13 and 14, and checks it draws the same and sets up I2C on those pins.
+writes a moving picture of each of the demo's effects, about three seconds of each, in diagrams/: oled_demo.webp
+(the scroller), oled_cube.webp, oled_stars.webp, oled_temperature.webp, oled_sound.webp, oled_tilt.webp
+and oled_light.webp. The pretend micro:bit is at 21 C, hears quiet talking and then loud claps, is tilted round
+in a circle, and goes from bright light to dark and back. It also checks: B and A go on and back through the
+effects (round and round), every effect has the same title, the thermometer rises to the reading, the sound wave
+stays on the screen, the marble rolls and stays in its tray, the screen dims in the dark and is back to full
+brightness after, and I2C is set up on pins 19 and 20.
 
 It checks the program's screen driver without a real screen: the pretend SSD1306 follows the same commands
 (where to write, then the bytes) and fills its memory the same way, so if the picture's right, the bytes sent are
-right. The pictures are yellow for the top 16 rows and blue below, like the two-colour screens here. What it
+right. The pictures are yellow for the top 16 rows and blue below, like the two-colour screens here, and dimmer
+when the program turns the screen's brightness down. What it
 can't check: the real I2C wiring and timing, the screen's own start-up, or how fast the real micro:bit runs the
 demo (the animation runs at 17 steps a second, about what the real one does).
 
 Needs Pillow (pip install pillow), for the pictures.
 """
 
+import math
+import random
 import sys
 import types
 from pathlib import Path
@@ -25,9 +31,10 @@ from PIL import Image as PILImage, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = ROOT / "micropython" / "oled.py"
-VARIANTS = {PROGRAM: ("pin19", "pin20"), ROOT / "micropython" / "oled_pins13_14.py": ("pin13", "pin14")}
-OUT = ROOT / "diagrams" / "oled_screen.png"
-DEMO_OUT = ROOT / "diagrams" / "oled_demo.webp"
+PINS = ("pin19", "pin20")   # SCL, SDA
+EFFECT_OUT = [ROOT / "diagrams" / f"oled_{name}.webp" for name in ("demo", "cube", "stars", "temperature", "sound",
+                                                                   "tilt", "light")]
+FRAMES = 50
 YELLOW, BLUE = (255, 214, 0), (143, 216, 255)   # two-colour screens: the top 16 rows yellow, the rest blue
 ARGS = {0x21: 2, 0x22: 2, 0xD5: 1, 0xA8: 1, 0xD3: 1, 0x8D: 1, 0x20: 1, 0xDA: 1, 0x81: 1, 0xD9: 1, 0xDB: 1}
 
@@ -41,6 +48,7 @@ class SSD1306:
         self.col, self.page = 0, 0
         self.pending = []          # a command still waiting for its numbers
         self.on = False
+        self.contrast = 0x7F       # how bright: the SSD1306's own setting when it starts
 
     def receive(self, data):
         data = bytes(data)
@@ -70,6 +78,8 @@ class SSD1306:
             elif cmd == 0x22:
                 self.pages = tuple(args)
                 self.page = args[0]
+            elif cmd == 0x81:
+                self.contrast = args[0]
             return
         if b in ARGS:
             self.pending = [b]
@@ -78,9 +88,13 @@ class SSD1306:
         elif b == 0xAE:
             self.on = False
 
-    def picture(self, scale=4):
+    def picture(self, scale=4, contrast=None):
+        """The screen as a picture. Dimmer when it's turned down: a real one never goes quite dark, so this goes
+        from a quarter as bright (0) to full (255)."""
         img = PILImage.new("RGB", (128 * scale + 2 * scale, 64 * scale + 2 * scale), (10, 10, 10))
         draw = ImageDraw.Draw(img)
+        bright = 0.25 + 0.75 * (self.contrast if contrast is None else contrast) / 255
+        yellow, blue = [tuple(round(c * bright) for c in colour) for colour in (YELLOW, BLUE)]
         if self.on:
             for page in range(8):
                 for x in range(128):
@@ -89,7 +103,7 @@ class SSD1306:
                             y = page * 8 + bit
                             left, top = scale + x * scale, scale + y * scale
                             draw.rectangle((left, top, left + scale - 2, top + scale - 2),
-                                           fill=YELLOW if y < 16 else BLUE)
+                                           fill=yellow if y < 16 else blue)
         return img
 
 
@@ -97,10 +111,10 @@ class Stop(Exception):
     pass
 
 
-def fake_microbit(screen, frames, a_presses=0, a_held=None, b_held=None, logo=None, on_frame=None):
+def fake_microbit(screen, frames, a_held=None, b_held=None, on_frame=None):
     """A pretend micro:bit. The program's loop sleeps once a time round: each sleep is a frame, and after `frames`
-    of them it stops. a_held, b_held and logo say, for a frame number, whether that button is held (or the logo
-    touched); a_presses is how many presses of A are waiting to be noticed. on_frame(screen) is called each frame."""
+    of them it stops. a_held and b_held say, for a frame number, whether that button is held. Holding a button down counts as one press, like the real thing. on_frame(screen) is called each
+    frame."""
     mb = types.ModuleType("microbit")
     frame = {"n": 0}
     never = lambda n: False
@@ -121,15 +135,17 @@ def fake_microbit(screen, frames, a_presses=0, a_held=None, b_held=None, logo=No
             screen.receive(buf)
 
     class Button:
-        def __init__(self, presses, held):
-            self.presses, self.held = presses, held or never
+        def __init__(self, held):
+            self.held = held or never
+            self.presses = 0
             self.was_down = False
 
         def was_pressed(self):
-            if self.presses:
-                self.presses -= 1
-                return True
-            return False
+            """Any presses since last asked? And forget them, like the real one."""
+            self.is_pressed()
+            pressed = self.presses > 0
+            self.presses = 0
+            return pressed
 
         def is_pressed(self):
             down = self.held(frame["n"])
@@ -146,18 +162,28 @@ def fake_microbit(screen, frames, a_presses=0, a_held=None, b_held=None, logo=No
             raise Stop
 
     mb.i2c = I2C()
-    mb.button_a = Button(a_presses, a_held)
-    mb.button_b = Button(0, b_held)
-    mb.pin_logo = types.SimpleNamespace(is_touched=lambda: (logo or never)(frame["n"]))
-    mb.microphone = types.SimpleNamespace(sound_level=lambda: 140)
+    mb.button_a = Button(a_held)
+    mb.button_b = Button(b_held)
+    # Sound: quiet talking for 12 frames (up to 6), then claps (up to 60, more than full), and so on.
+    def sound_level():
+        n = frame["n"]
+        return int((60 if n // 12 % 2 else 6) * abs(math.sin(n * 0.9)))
+    mb.microphone = types.SimpleNamespace(sound_level=sound_level)
+    # Tilt: tipped about 30 degrees, the low side going round in a circle every 50 frames.
+    mb.accelerometer = types.SimpleNamespace(get_x=lambda: int(500 * math.cos(frame["n"] * math.pi / 25)),
+                                             get_y=lambda: int(500 * math.sin(frame["n"] * math.pi / 25)))
     mb.temperature = lambda: 21
-    mb.display = types.SimpleNamespace(show=lambda *a, **k: None, scroll=lambda *a, **k: None)
+    # Light: bright (220), dark by frame 31, bright again by frame 50 (when the light effect's on, from frame 12).
+    def read_light_level():
+        return int(110 + 110 * math.cos((frame["n"] - 12) * math.pi / 19))
+    mb.display = types.SimpleNamespace(show=lambda *a, **k: None, scroll=lambda *a, **k: None, clear=lambda: None,
+                                       read_light_level=read_light_level)
     mb.Image = types.SimpleNamespace(HAPPY=None, CONFUSED=None)
     mb.sleep = sleep
     pins = [f"pin{n}" for n in range(21)]
     for name in pins:
         setattr(mb, name, Pin(name))
-    mb.__all__ = pins + ["i2c", "button_a", "button_b", "pin_logo", "microphone", "temperature", "display", "Image",
+    mb.__all__ = pins + ["i2c", "button_a", "button_b", "microphone", "accelerometer", "temperature", "display", "Image",
                          "sleep"]
     return mb
 
@@ -167,6 +193,7 @@ def run(program, frames, **buttons):
     variables when it stopped."""
     screen = SSD1306()
     sys.modules["microbit"] = fake_microbit(screen, frames, **buttons)
+    random.seed(1)                 # the same stars every time
     code = compile(program.read_text(encoding="utf-8"), str(program), "exec")
     names = {"__name__": "__main__"}
     try:
@@ -177,42 +204,64 @@ def run(program, frames, **buttons):
 
 
 def main():
-    pictures = {}
-    for program, pins in VARIANTS.items():
-        # 1. Left alone: the demo. Keep every frame, for the animation.
-        frames = []
-        screen, names = run(program, 40, on_frame=lambda s: frames.append([row[:] for row in s.ram]))
-        assert names["demo"], f"{program.name} should start in the demo"
-        scl, sda = pins
-        assert screen.i2c_pins == pins, f"{program.name}: I2C on {screen.i2c_pins}, should be SCL {scl}, SDA {sda}"
-        assert len({str(f) for f in frames}) > 30, f"{program.name}: the demo should move"
+    program = PROGRAM
+    n_effects = len(EFFECT_OUT)
+    # 1. Each effect: left alone for the scroller, B pressed once, twice... for the others (every other frame, so
+    #    each is a new press). Keep every frame, for the animations.
+    movies, brightness, ends = [], [], []
+    for effect in range(n_effects):
+        frames, contrasts = [], []
 
-        # 2. A pressed 4 times and B held: the first press leaves the demo, the other 3 are counted.
-        readings, names = run(program, 4, a_presses=4, b_held=lambda n: True)
-        assert not names["demo"] and names["presses"] == 3, f"{program.name}: A should go to the readings"
+        def keep(s):
+            frames.append([row[:] for row in s.ram])
+            contrasts.append(s.contrast)
+        screen, names = run(program, FRAMES, b_held=lambda n: n % 2 == 0 and n < 2 * effect, on_frame=keep)
+        assert names["effect"] == effect, f"B pressed {effect} times: effect {names['effect']}, should be {effect}"
+        assert screen.i2c_pins == PINS, f"I2C on {screen.i2c_pins}, should be SCL {PINS[0]}, SDA {PINS[1]}"
+        movies.append(frames[2 * effect:])    # from when B got there
+        brightness.append(contrasts[2 * effect:])
+        ends.append(names)
+    for effect, frames in enumerate(movies):
+        same = [f[:2] for f in movies[0][2 * effect:]]
+        assert [f[:2] for f in frames] == same, f"effect {effect + 1} should have the title"
+        # All but the thermometer keep moving. The light goes down and back up through the same levels, so its
+        # frames come in pairs: half as many different ones.
+        different = len({str(f[2:]) for f in frames})
+        if effect != 3:
+            assert different > len(frames) * (1 if effect == 6 else 2) // 3, f"effect {effect + 1} should move"
 
-        # 3. The logo touched: the readings; then A and B held together for 2 frames: back to the demo.
-        _, names = run(program, 8, logo=lambda n: n == 0, a_held=lambda n: 2 <= n < 4, b_held=lambda n: 2 <= n < 4)
-        assert names["demo"], f"{program.name}: A and B together should go back to the demo"
-        assert names["t"] > 0, f"{program.name}: the demo should carry on after going back to it"
+    # 2. A from the first effect goes round to the last; B from the last goes round to the first.
+    _, names = run(program, 4, a_held=lambda n: n == 1)
+    assert names["effect"] == n_effects - 1, "A from the first effect should go round to the last"
+    _, names = run(program, 8, a_held=lambda n: n == 1, b_held=lambda n: n == 4)
+    assert names["effect"] == 0, "B from the last effect should go round to the first"
 
-        pictures[program] = (frames, readings.ram)
-        print(f"{program.name}: I2C SCL {scl}, SDA {sda}; starts in the demo, A leaves it, A+B goes back")
-    for program, picture in pictures.items():
-        assert picture == pictures[PROGRAM], f"{program.name} draws differently from oled.py"
+    # 3. The sensors.
+    assert abs(ends[3]["mercury"] - 21) < 0.5, "the thermometer should have risen to 21"
+    heights = ends[4]["sound"]
+    assert max(heights) == 23 and any(0 < h < 12 for h in heights), "the wave: claps full height, talking smaller"
+    x, y, vx, vy = ends[5]["marble"]
+    r = ends[5]["R"]
+    assert 1 + r <= x <= 126 - r and 17 + r <= y <= 62 - r, "the marble should stay in its tray"
+    assert len({str(f[2:]) for f in movies[5]}) > FRAMES * 2 // 3, "the marble should roll"
+    full = ends[0]["FULL"]
+    assert all(c == full for b in brightness[:6] for c in b), "only the light effect should dim the screen"
+    assert min(brightness[6]) < 20 and max(brightness[6]) == 255, "the light effect: dim in the dark, bright in light"
+    screen, names = run(program, 22, b_held=lambda n: n % 2 == 0 and n < 12, a_held=lambda n: n == 19)
+    assert names["effect"] == 5 and screen.contrast == full, "leaving the light effect: full brightness again"
+    print(f"{program.name}: I2C SCL {PINS[0]}, SDA {PINS[1]}; B and A go round the {n_effects} effects, all with the "
+          f"title; the thermometer rises, the sound wave fits, the marble stays in its tray, the light dims the "
+          f"screen and leaving puts it back")
 
-    frames, readings = pictures[PROGRAM]
     still = SSD1306()
     still.on = True
-    still.ram = readings
-    still.picture().save(OUT)
-    movie = []
-    for ram in frames:
-        still.ram = ram
-        movie.append(still.picture(scale=3))
-    movie[0].save(DEMO_OUT, save_all=True, append_images=movie[1:], duration=60, loop=0, lossless=True)
-    print(f"both draw the same; wrote {OUT.name} (A pressed 3 times, B held, logo not touched, 21 C, sound "
-          f"level 140) and {DEMO_OUT.name} ({len(movie)} frames of the demo)")
+    for frames, contrasts, out in zip(movies, brightness, EFFECT_OUT):
+        movie = []
+        for ram, contrast in zip(frames, contrasts):
+            still.ram = ram
+            movie.append(still.picture(scale=3, contrast=contrast))
+        movie[0].save(out, save_all=True, append_images=movie[1:], duration=60, loop=0, lossless=True)
+    print(f"wrote {', '.join(o.name for o in EFFECT_OUT)} (up to {FRAMES} frames of each)")
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ resistor says 47 Ω), and won't be updated.
 |---|---|
 | [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
 | [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
-| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. Starts with a demo (a shine across the title, a big wavy scroller), then the buttons, temperature and sound. Work in progress: the MicroPython version works on the real screen; the MakeCode one isn't tried yet. |
+| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. A demo: a shining title over seven effects, B and A to change: a big wavy scroller, a spinning 3D cube, a sideways starfield, and four for the sensors: a thermometer, a sound wave, a marble you roll by tilting, and a sun that dims the screen in the dark. Work in progress: the MicroPython version works on the real screen; the MakeCode one isn't tried yet. |
 
 Each page has its diagram, the parts, what the program does, and its code: MicroPython in
 [micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).
@@ -76,6 +76,11 @@ reason. Copying the `.hex` onto the MICROBIT drive is only half of flashing: the
 and if that goes wrong it shows a sad face and a number (like 506) and leaves `FAIL.TXT` on the drive saying why.
 The script reads that, so a failed flash can't pass for a good one. It also waits for the drive to be ready
 first: flashing again while it's still coming back from the last flash is what causes a 506.
+
+**Too big?** MicroPython's file system has about 20 KB for the program. One that doesn't fit is flashed without
+its comments (the file keeps them), and the script says so. Each comment leaves a blank line, so line numbers in
+error messages still match the file. If the program doesn't fit even then, it says so and stops before copying
+anything. In VS Code that looks like nothing happening: see the extension's output (Output tab, microdot).
 
 ## The .bat files
 

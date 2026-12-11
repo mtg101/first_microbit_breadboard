@@ -36,15 +36,21 @@ program now retries rather than stopping.
 - [ ] **Kuro:** a firm connection on 19 and 20: the pins pushed fully home and upright, jumpers that grip,
       or solder the two pins (a good first soldering job). Or a breakout with 19 and 20 fitted, or a
       Qwiic/STEMMA QT socket, for the new micro:bit.
-- [ ] **Kuro:** the demo looks right on the real screen (a proper 1990s scroller). Still to check: do A, B and
-      the logo go to the readings, and A and B together back to the demo?
-- [ ] MakeCode and the demo: the MakeCode OLED extension draws letter by letter and has no big letters or wave,
-      so the demo is MicroPython only for now. Worth a simpler MakeCode demo for the students?
+- [ ] **Kuro:** on the real screen: does the sideways starfield look deep now? The sensor effects: does the
+      wave jump when you clap, and does the marble roll downhill? (If not, flip `TILT_X` or `TILT_Y`.) The light
+      effect works (a dim room reads 0; a phone torch makes it jump). Worth tuning `1 + level * 4` in `draw_light`
+      in a brighter room, from the light levels serial prints.
+- [ ] More effects? The program's nearly full: about 16 KB of the 20 KB, even without its comments. Ideas, if room
+      can be made: bouncing balls, the Game of Life, falling letters. The logo's free now, for something (kick the
+      marble? scatter the stars?). Two-micro:bit ideas for the club: a radio "hot or cold" signal-strength meter. Whole-screen ones (plasma, fire) would be too slow.
+- [ ] MakeCode and the demo: the MakeCode OLED extension draws letter by letter, too slowly for the effects, so
+      the MakeCode version shows the same sensors in words instead. Worth a simple moving MakeCode demo?
 - [ ] **Kuro:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
       it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
 - [ ] A photo, `photos/oled_real.jpg`, on oled.md: the demo running would be a good one.
 - [ ] Then with the strips: show each strip's pattern on the screen, and the sound bar driving the strips.
-- [ ] Pins 13 and 14: once a micro:bit MicroPython release has the I2C pins fix, try `oled_pins13_14.py` again.
+- [ ] Other I2C pins: once a micro:bit MicroPython release has the I2C pins fix, try `oled.py` with
+      `SCL_PIN = pin13`, `SDA_PIN = pin14` (see oled.md).
       Or, one day, without waiting: build MicroPython ourselves from the latest code on GitHub
       (github.com/microbit-foundation/micropython-microbit-v2), which has the fix. That needs an ARM compiler
       (`arm-none-eabi-gcc`) and the build steps in that repo's README; `tools/microbit_flash.py` could then flash
@@ -83,3 +89,15 @@ program now retries rather than stopping.
   `microbit_flash.py` live in `C:\bin` and serve every micro:bit project (Techno:bit too), but their copies are
   kept here in `tools/windows/`. Fine while they're a few small files; move them if they grow. A new repo needs
   GitHub's free security protections turned on, like the others.
+- **Much later, to learn how it works: below MicroPython.** Not switching: MicroPython (and MakeCode) suit the
+  club. But to see what's underneath:
+  - The chip: a Nordic nRF52833, an Arm Cortex-M4F at 64 MHz, with 512 KB of flash and 128 KB of RAM. MicroPython
+    takes about 303 KB of the flash (410 KB with the Bluetooth stack and start-up code), leaving a 24 KB file
+    system for the program (20 KB free: the devlog's "Too big to flash").
+  - **C++ with CODAL**, the micro:bit's own runtime (what MakeCode builds on): no interpreter, so far more room
+    and far faster. Needs `arm-none-eabi-gcc` and CMake. Port the OLED demo and compare frame rates? Whole-screen
+    effects (plasma, fire) might become possible.
+  - Or **Arduino** with a micro:bit board package: C++ with an easier setup, and ready-made SSD1306 libraries.
+  - **A little Arm assembler** (Thumb-2), to see what the Cortex-M4 actually does. The easiest start, if the
+    micro:bit's MicroPython has it switched on (check): `@micropython.asm_thumb`, assembler inside a MicroPython
+    program. Otherwise a tiny routine called from C.

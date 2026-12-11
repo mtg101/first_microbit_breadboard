@@ -17,6 +17,5 @@ https://mtg101.github.io/first_microbit_breadboard/.
 
 - Diagrams: `python tools/draw_breadboard.py` redraws everything in `diagrams/` (PNGs via headless Edge, no
   window). Look at the PNG after changing a circuit.
-- OLED: `python tools/oled_preview.py` runs `micropython/oled.py` (and `oled_pins13_14.py`, checking it draws the
-  same) against a pretend micro:bit and SSD1306 and saves `diagrams/oled_screen.png`. Run it after changing the OLED program.
+- OLED: `python tools/oled_preview.py` runs `micropython/oled.py` against a pretend micro:bit and SSD1306 and saves a moving `diagrams/oled_*.webp` of each effect. Run it after changing the OLED program.
 - The micro:bit is a V2, on a Kitronik edge connector breakout and a half-size breadboard.
