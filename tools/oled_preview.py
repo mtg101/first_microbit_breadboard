@@ -5,7 +5,7 @@ of what the screen would show.
 
 writes a moving picture of each of the demo's effects, about three seconds of each, in diagrams/: oled_demo.webp
 (the scroller), oled_cube.webp, oled_stars.webp, oled_temperature.webp, oled_sound.webp, oled_tilt.webp,
-oled_light.webp and oled_matrix.webp. The pretend micro:bit is at 21 C, hears quiet talking and then loud claps, is tilted round
+oled_light.webp, oled_matrix.webp and oled_life.webp. The pretend micro:bit is at 21 C, hears quiet talking and then loud claps, is tilted round
 in a circle, and goes from bright light to dark and back. It also checks: B and A go on and back through the
 effects (round and round), every effect has the same title, the thermometer rises to the reading, the sound wave
 stays on the screen, the marble rolls and stays in its tray, the screen dims in the dark and is back to full
@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = ROOT / "micropython" / "oled.py"
 PINS = ("pin19", "pin20")   # SCL, SDA
 EFFECT_OUT = [ROOT / "diagrams" / f"oled_{name}.webp" for name in ("demo", "cube", "stars", "temperature", "sound",
-                                                                   "tilt", "light", "matrix")]
+                                                                   "tilt", "light", "matrix", "life")]
 FRAMES = 50
 YELLOW, BLUE = (255, 214, 0), (143, 216, 255)   # two-colour screens: the top 16 rows yellow, the rest blue
 ARGS = {0x21: 2, 0x22: 2, 0xD5: 1, 0xA8: 1, 0xD3: 1, 0x8D: 1, 0x20: 1, 0xDA: 1, 0x81: 1, 0xD9: 1, 0xDB: 1}
@@ -111,7 +111,7 @@ class Stop(Exception):
     pass
 
 
-def fake_microbit(screen, frames, a_held=None, b_held=None, on_frame=None):
+def fake_microbit(screen, frames, a_held=None, b_held=None, logo=None, on_frame=None):
     """A pretend micro:bit. The program's loop sleeps once a time round: each sleep is a frame, and after `frames`
     of them it stops. a_held and b_held say, for a frame number, whether that button is held. Holding a button down counts as one press, like the real thing. on_frame(screen) is called each
     frame."""
@@ -162,6 +162,7 @@ def fake_microbit(screen, frames, a_held=None, b_held=None, on_frame=None):
             raise Stop
 
     mb.i2c = I2C()
+    mb.pin_logo = types.SimpleNamespace(is_touched=lambda: (logo or never)(frame["n"]))
     mb.button_a = Button(a_held)
     mb.button_b = Button(b_held)
     # Sound: quiet talking for 12 frames (up to 6), then claps (up to 60, more than full), and so on.
@@ -183,7 +184,7 @@ def fake_microbit(screen, frames, a_held=None, b_held=None, on_frame=None):
     pins = [f"pin{n}" for n in range(21)]
     for name in pins:
         setattr(mb, name, Pin(name))
-    mb.__all__ = pins + ["i2c", "button_a", "button_b", "microphone", "accelerometer", "temperature", "display", "Image",
+    mb.__all__ = pins + ["i2c", "pin_logo", "button_a", "button_b", "microphone", "accelerometer", "temperature", "display", "Image",
                          "sleep"]
     return mb
 
@@ -227,8 +228,10 @@ def main():
         # All but the thermometer keep moving. The light goes down and back up through the same levels, so its
         # frames come in pairs: half as many different ones.
         different = len({str(f[2:]) for f in frames})
+        # The Game of Life only changes every 3 steps.
         if effect != 3:
-            assert different > len(frames) * (1 if effect == 6 else 2) // 3, f"effect {effect + 1} should move"
+            part = {6: 1 / 3, 8: 1 / 4}.get(effect, 2 / 3)
+            assert different > len(frames) * part, f"effect {effect + 1} should move"
 
     # 2. A from the first effect goes round to the last; B from the last goes round to the first.
     _, names = run(program, 4, a_held=lambda n: n == 1)
@@ -244,6 +247,33 @@ def main():
     r = ends[5]["R"]
     assert 1 + r <= x <= 126 - r and 17 + r <= y <= 62 - r, "the marble should stay in its tray"
     assert len({str(f[2:]) for f in movies[5]}) > FRAMES * 2 // 3, "the marble should roll"
+    # The Game of Life's rules: a blinker (3 in a row) turns upright and back; a glider moves 1 across and 1 down
+    # every 4 generations, and wraps round from the bottom right corner to the top left.
+    life = ends[8]
+    W2, LW, LH = life["W2"], life["LW"], life["LH"]
+
+    def cells():
+        return {((i % W2) - 1, (i // W2) - 1) for i in range(len(life["world"])) if life["world"][i]
+                and 1 <= i % W2 <= LW and 1 <= i // W2 <= LH}
+
+    def place(points):
+        for i in range(len(life["world"])):
+            life["world"][i] = 0
+        for x, y in points:
+            life["world"][(y + 1) * W2 + x + 1] = 1
+    place({(4, 5), (5, 5), (6, 5)})
+    life["generation"]()
+    assert cells() == {(5, 4), (5, 5), (5, 6)}, "a blinker should turn upright"
+    life["generation"]()
+    assert cells() == {(4, 5), (5, 5), (6, 5)}, "and back"
+    glider = {(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)}
+    place({(x + LW - 3, y + LH - 3) for x, y in glider})
+    for _ in range(4 * 3):
+        life["generation"]()
+    assert cells() == {((x + LW) % LW, (y + LH) % LH) for x, y in glider}, "a glider should wrap round"
+    screen, names = run(program, 20, b_held=lambda n: n % 2 == 0 and n < 16, logo=lambda n: n == 18)
+    assert names["effect"] == 8 and names["life"][0] <= 2, "touching the logo should make a new world"
+
     full = ends[0]["FULL"]
     assert all(c == full for i, b in enumerate(brightness) if i != 6 for c in b), "only the light effect should dim"
     assert min(brightness[6]) < 20 and max(brightness[6]) == 255, "the light effect: dim in the dark, bright in light"

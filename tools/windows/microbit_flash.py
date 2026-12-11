@@ -26,7 +26,8 @@ copying while it's still coming back from the last flash is how a 506 happens.
 
 Too big? The file system has about 20 KB. A program that doesn't fit is flashed without its comments
 (the file on the PC keeps them): every line stays where it was, blank where a comment was, so the
-line numbers in error messages still match the file.
+line numbers in error messages still match the file. Still too big, and its docstrings (the explanations in
+triple quotes at the top of functions) come out too, the same way: their lines left blank.
 
 Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 ones).
 The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
@@ -108,6 +109,32 @@ def without_comments(script):
     return "\n".join(line.rstrip() for line in text.split("\n")).encode("utf-8")
 
 
+def without_docstrings(script):
+    """The program with its docstrings taken out too: each one's lines left blank, so line numbers still
+    match. A docstring is a string that's a whole statement on its own: the first thing in a function, class or
+    file. If it was all a function had, a pass takes its place (a function can't be empty)."""
+    text = script.decode("utf-8").replace("\r\n", "\n")
+    lines = text.split("\n")
+    tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    skip = (tokenize.NL, tokenize.COMMENT)
+    real = [tok for tok in tokens if tok.type not in skip]
+    for n, tok in enumerate(real):
+        if tok.type != tokenize.STRING or n + 1 >= len(real) or real[n + 1].type != tokenize.NEWLINE:
+            continue
+        if n and real[n - 1].type not in (tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
+            continue                              # part of a longer statement, like x = "..."
+        (row, col), (end_row, end_col) = tok.start, tok.end
+        if lines[row - 1][:col].strip() or lines[end_row - 1][end_col:].strip():
+            continue                              # shares a line with something else: leave it
+        after = real[n + 2] if n + 2 < len(real) else None
+        only = n and real[n - 1].type == tokenize.INDENT and (after is None or after.type in (tokenize.DEDENT, tokenize.ENDMARKER))
+        for r in range(row - 1, end_row):
+            lines[r] = ""
+        if only:
+            lines[row - 1] = " " * col + "pass"
+    return "\n".join(lines).encode("utf-8")
+
+
 def pack_main_py(script, space):
     """Pack the program into file system chunks, as a file called main.py (as uflash does)."""
     script = script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
@@ -115,6 +142,11 @@ def pack_main_py(script, space):
     # (filled in below), the name's length (7), and the name.
     header = b"\xFE\xFF\x07main.py"
     first_size = CHUNK_SIZE - len(header) - 1
+    # Too big for the space? Say so before numbering the chunks: a chunk's number is one byte, so past 255
+    # chunks (about 32 KB) they can't even be numbered.
+    needed = (1 + max(0, -(-(len(script) - first_size) // CHUNK_DATA_SIZE))) * CHUNK_SIZE
+    if needed > space:
+        raise TooBig("the program is too big for the file system ({} bytes of chunks, {} free)".format(needed, space))
     chunk = header + script[:first_size]
     script = script[first_size:]
     chunks = [bytearray(chunk + b"\xFF" * (CHUNK_SIZE - len(chunk)))]
@@ -207,17 +239,41 @@ def drive_ready():
 
 def check_flash(root):
     """After copying: wait for the board to flash itself (its drive vanishes and comes back), then look for
-    FAIL.TXT. Gives back the reason it failed, or None if it worked."""
-    if not wait_for(lambda: not drive_ready(), 15):
-        return "the MICROBIT drive never went away, so the board may not have flashed. Unplug it, plug it back in, and try again."
+    FAIL.TXT. Gives back the reason it failed, or None if it worked. Sometimes the drive comes back too quickly to
+    be seen going (it happened straight after a failed flash): then it's not called a failure, FAIL.TXT is still
+    looked for, and it says it couldn't see the restart."""
+    went = wait_for(lambda: not drive_ready(), 15)
     if not wait_for(drive_ready, 30):
         return "the MICROBIT drive didn't come back. Unplug it, plug it back in, and try again."
+    time.sleep(1)
     root = drive_ready()
     fail = os.path.join(root, "FAIL.TXT")
     if os.path.exists(fail):
         with open(fail, errors="replace") as f:
             return " ".join(f.read().split()) + " (from FAIL.TXT on the MICROBIT drive)"
+    if not went:
+        print("(Couldn't see the micro:bit restart, but it left no FAIL.TXT.)")
     return None
+
+
+def copy_hex(target, hex_text):
+    """Copy the hex to the MICROBIT drive. Now and then Windows fails partway ([Errno 22] Invalid argument), and
+    the board, given half a program, shows 506 ("file sent out of order"). A whole copy puts that right, so then
+    wait for the drive and copy it once more."""
+    for attempt in range(2):
+        try:
+            with open(target, "w", newline="\n") as f:
+                f.write(hex_text)
+                f.flush()
+                os.fsync(f.fileno())     # make sure it's all gone to the board before waiting for it
+            return
+        except OSError as e:
+            if attempt:
+                raise
+            print("Copying failed ({}): waiting for the micro:bit, then copying it again.".format(e))
+            wait_for(lambda: not drive_ready(), 10)
+            if not wait_for(drive_ready, 30):
+                raise IOError("the MICROBIT drive didn't come back. Unplug it, plug it back in, and try again.")
 
 
 def main(args):
@@ -235,7 +291,12 @@ def main(args):
     except TooBig as e:
         print("Too big with its comments ({}), so flashing it without them. Line numbers still match.".format(e))
         script = without_comments(script)
-        hex_text = build_hex(runtime_lines, script)
+        try:
+            hex_text = build_hex(runtime_lines, script)
+        except TooBig as e:
+            print("Still too big ({}), so without its docstrings too. Line numbers still match.".format(e))
+            script = without_docstrings(script)
+            hex_text = build_hex(runtime_lines, script)
     to_board = len(args) < 2
     if to_board:
         # Wait for the drive to be ready: it may still be coming back from the last flash.
@@ -247,10 +308,11 @@ def main(args):
     target = os.path.join(folder, "micropython.hex")
     what = os.path.basename(args[0]) if args else "MicroPython on its own"
     print("Flashing {} with {} to: {}".format(what, RUNTIME, target))
-    with open(target, "w", newline="\n") as f:
-        f.write(hex_text)
-        f.flush()
-        os.fsync(f.fileno())     # make sure it's all gone to the board before waiting for it
+    if to_board:
+        copy_hex(target, hex_text)
+    else:
+        with open(target, "w", newline="\n") as f:
+            f.write(hex_text)
     if to_board:
         problem = check_flash(folder)
         if problem:

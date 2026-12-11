@@ -18,6 +18,54 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: A spaceship, tried and dropped
+
+For a while, effect 2's spinning cube was a spaceship: a wireframe dart of my own (a nose, swept-back wings, a tail fin: 7
+corners and 10 edges) flying round in circles, banking gently one way and then the other, seen from just above.
+It's the same 3D sums as the cube (turn each corner, then perspective, then join the corners with lines), with a
+third turn added for the banking. The first go was too small to read, its lines crowded together; half as big
+again and tipped further towards us, it reads better. But with every edge drawn it was still hard to tell
+which way it was facing (the cube got away with it: everyone knows what a cube looks like). So now it has its
+**hidden lines taken out**: the body is 6 triangles, and an edge is drawn only if a triangle it's on faces us
+(back-face culling: does the triangle's normal, from a cross product, point our way?). For a convex body
+that's exact. 33 ms a step to draw on the micro:bit: about 14 steps a second, still smooth.
+
+- **Lines flashed on and off as it turned:** the back was two triangles folded at the line between the wing tips,
+  a line that isn't drawn. At some angles that fold is part of the outline, so a piece of outline went missing.
+  A flat back (its top and bottom pushed back level with the wing tips) means the two triangles turn together;
+  over 400 steps, the outline's always complete. Lesson: an edge you leave out of the drawing has to be one that
+  can never be on the outline.
+- **Back to the cube.** Even with its hidden lines gone, a made-up shape turning on a 128×64 screen was hard to
+  read. A cube is easy: everyone knows what one looks like, so the eye fills in the rest. The ship was never
+  committed, so its code is gone, but the idea (back-face culling) is above. The flash script's fix stays.
+
+- **The flash script tripped on the bigger file:** with comments it needed more than 255 chunks, and a chunk's
+  number is one byte, so it crashed numbering them ("byte must be in range(0, 256)") before it could say "too
+  big, take the comments out". It now checks the size first. Flashed: 16.3 KB of the 20 KB.
+
+![The spaceship, from the pretend screen](media/2026-12-11-oled-ship.webp)
+
+## 2026-12-11: The Game of Life
+
+Effect 9, for the students who'll like it: John Conway's Game of Life. 384 cells (each 4 by 4 dots, in a world
+32 by 12 that wraps round), four rules, and gliders, blinkers and things that grow. Touch the logo for a new
+world.
+
+![The Game of Life, from the pretend screen](media/2026-12-11-oled-life.webp)
+
+- **Fast enough:** the first go took 56 ms a generation and 33 ms to draw, every step. Counting neighbours with
+  running totals of columns (add up 1 new column per cell, not 8 neighbours) brought a generation to 31 ms, and
+  drawing only after a generation, on the step after it, spread the work out: about 18 steps a second, like the
+  other effects.
+- **Out of room:** it didn't fit, even without comments: 20,992 bytes for 20,480. So the flash script now takes
+  the docstrings out too, the first squeeze from yesterday's list, their lines left blank so line numbers still
+  match. Checked: the same code apart from the docstrings, every line in its place. That brought it to 15.4 KB.
+- **Two flashing hiccups, handled:** a copy that failed partway (`[Errno 22]`) left a 506, as it did yesterday;
+  the script now waits and copies again. Then the drive came back too quickly to be seen going, and the check
+  called a good flash a failure; now it looks for `FAIL.TXT` anyway and says it couldn't see the restart.
+- **The preview checks the rules:** a blinker flips and back, a glider wraps round from the bottom right corner
+  to the top left, and the logo makes a new world.
+
 ## 2026-12-11: The Matrix
 
 An eighth effect, for fun (and for the grown-ups: none of the students will get it): the Matrix's falling code.

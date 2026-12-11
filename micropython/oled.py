@@ -16,6 +16,7 @@ import random
 #   7. a sun for the light level (the LEDs can sense light), and the screen dims in the dark
 # and one for fun:
 #   8. the Matrix: green-screen code raining down, as in the film (well, blue)
+#   9. the Game of Life: cells living, dying and being born by four rules. Touch the logo for a new world
 # B goes on to the next effect, A back to the one before (round and round).
 # Needs a micro:bit V2 (the microphone).
 # Only pins 19 and 20 work: today's MicroPython ignores other pins given to i2c.init (see oled.md).
@@ -543,7 +544,87 @@ def draw_matrix(t):
                 page[x + col] = FONT[n + 4 - col] & mask[col & 1]     # 4 - col: mirrored
 
 
-EFFECTS = (draw_scroller, draw_cube, draw_stars, draw_temperature, draw_sound, draw_tilt, draw_light, draw_matrix)
+# The Game of Life. ----------------------------------------------------------------------------------------------
+# John Conway's, from 1970: a world of cells, each alive or dead. Each generation, a cell looks at its 8 neighbours:
+#   a live cell with 2 or 3 live neighbours lives on; with fewer it dies (lonely), with more it dies (crowded);
+#   a dead cell with exactly 3 live neighbours comes alive (born).
+# That's all, and out of it come gliders that walk across the world, blinkers, and things that grow and grow.
+# The cells are 4 by 4 dots, so the world is 32 across and 12 down: two rows of cells on each page. Each is drawn
+# 3 by 3, leaving a gap, so they look like cells. The world wraps round: off the right, back on the left.
+LW = WIDTH // 4
+LH = (PAGES - 2) * 2
+W2 = LW + 2       # the world is kept with a border of 1 all round, a copy of the far side (that's the wrap):
+world = bytearray(W2 * (LH + 2))   # then every cell has 8 neighbours to look at, with no checks for edges
+born = bytearray(W2 * (LH + 2))    # the next generation, worked out here, then the two swap
+history = []      # the last two generations: when it's back to one of them, it's stopped changing
+life = [0, 0, -9]  # [generations so far, generations it's been stuck, the step it was last drawn]
+# How a page's column looks for each pair of cells, one above the other: neither, top, bottom, both.
+CELL_DOTS = (0, 0x07, 0x70, 0x77)
+
+
+def new_world():
+    """A fresh world: about one cell in three alive, at random."""
+    for i in range(len(world)):
+        world[i] = random.randint(0, 2) == 0
+    life[0] = life[1] = 0
+
+
+def generation():
+    """Work out the next generation, by the rules, for every cell. Quickly: going along a row, it keeps the totals
+    of the 3 columns of 3 round the cell (left, here, right), so moving one cell on only adds up 1 new column. The
+    9 cells they cover include the cell itself, so the rules become: 3 alive, it's alive next (born, or living on
+    with 2 neighbours); 4 alive and it's one of them, it lives on (3 neighbours); anything else, dead."""
+    global world, born
+    w, n = world, born
+    for x in range(W2):                          # the border: copies of the far side, so the world wraps round
+        w[x] = w[LH * W2 + x]
+        w[(LH + 1) * W2 + x] = w[W2 + x]
+    for y in range(0, (LH + 2) * W2, W2):
+        w[y] = w[y + LW]
+        w[y + LW + 1] = w[y + 1]
+    for mid in range(W2, (LH + 1) * W2, W2):     # the start of each row of the world
+        up = mid - W2
+        down = mid + W2
+        left = w[up] + w[mid] + w[down]
+        here = w[up + 1] + w[mid + 1] + w[down + 1]
+        for i in range(1, LW + 1):
+            right = w[up + i + 1] + w[mid + i + 1] + w[down + i + 1]
+            total = left + here + right
+            n[mid + i] = total == 3 or (total == 4 and w[mid + i])
+            left = here
+            here = right
+    world, born = n, w
+
+
+def draw_life(t):
+    """Effect 9: the Game of Life. A generation every 3 steps (about 6 a second: easier to watch), drawn on the
+    next step: the work spread out, so no step is slow. If it's been stuck for 30 generations (all gone, or only
+    things that stay still or blink), or after 500, a new world. Touch the logo for one any time."""
+    if pin_logo.is_touched() or not life[0]:
+        new_world()
+        generation()
+        life[0] = 1
+    elif t % 3 == 0:
+        generation()
+        key = bytes(world)
+        life[1] = life[1] + 1 if key in history else 0
+        history[:] = [key] + history[:1]
+        life[0] += 1
+        if life[1] > 30 or life[0] > 500:
+            life[0] = 0
+    if t % 3 == 1 or t != life[2] + 1:           # draw the step after a generation, or on coming to this effect
+        for page in range(2, PAGES):             # each page: two rows of cells, 3 dots tall, a gap under each
+            row = demo_pages[page]
+            i = ((page - 2) * 2 + 1) * W2 + 1    # the first cell of the page's top row in world
+            for x in range(1, WIDTH + 1, 4):
+                row[x] = row[x + 1] = row[x + 2] = CELL_DOTS[world[i] + 2 * world[i + W2]]
+                row[x + 3] = 0
+                i += 1
+    life[2] = t
+
+
+EFFECTS = (draw_scroller, draw_cube, draw_stars, draw_temperature, draw_sound, draw_tilt, draw_light, draw_matrix,
+           draw_life)
 
 
 # Round and round. ----------------------------------------------------------------------------------------------

@@ -44,7 +44,7 @@ resistor says 47 Ω), and won't be updated.
 |---|---|
 | [LED](LED.md) | An LED on pin 2, and two breadboard buttons that work like A and B. The one in the photo. |
 | [LED strips](strips.md) | The same, plus two WS2812B LED strips on pins 1 and 8. |
-| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. A demo: a shining title over eight effects, B and A to change: a big wavy scroller, a spinning 3D cube, a sideways starfield, and four for the sensors: a thermometer, a sound wave, a marble you roll by tilting, and a sun that dims the screen in the dark; and the Matrix's falling code. Work in progress: the MicroPython version works on the real screen; the MakeCode one isn't tried yet. |
+| [OLED](oled.md) | A 128×64 SSD1306 OLED screen on the I2C pins, 19 and 20. A demo: a shining title over nine effects, B and A to change: a big wavy scroller, a spinning 3D cube, a sideways starfield, and four for the sensors: a thermometer, a sound wave, a marble you roll by tilting, and a sun that dims the screen in the dark; and the Matrix's falling code and the Game of Life (touch the logo for a new world). Work in progress: the MicroPython version works on the real screen; the MakeCode one isn't tried yet. |
 
 Each page has its diagram, the parts, what the program does, and its code: MicroPython in
 [micropython/](micropython/) and the MakeCode version in [makecode/](makecode/).
@@ -79,25 +79,31 @@ first: flashing again while it's still coming back from the last flash is what c
 
 **Too big?** MicroPython's file system has about 20 KB for the program. One that doesn't fit is flashed without
 its comments (the file keeps them), and the script says so. Each comment leaves a blank line, so line numbers in
-error messages still match the file. If the program doesn't fit even then, it says so and stops before copying
-anything. In VS Code that looks like nothing happening: see the extension's output (Output tab, microdot).
+error messages still match the file. Still too big, and its docstrings (the `"""..."""` explanations at the top
+of functions) come out too, the same way: their lines left blank (and a `pass` where a docstring was all a
+function had). If the program doesn't fit even then, it says so and stops before copying anything. In VS Code that looks like nothing happening: see the extension's output (Output tab, microdot).
 
-**If a program outgrows even that** (not yet: worked out on 2026-12-11, when `oled.py` was 27.7 KB, and 18 KB
-without its comments), the script could squeeze it more, like a `.min.js` for Python. What each would save on
-that 18 KB:
+**Squeezing it more**, like a `.min.js` for Python: worked out on 2026-12-11, when `oled.py` was 27.7 KB, and
+18 KB without its comments. What each would save on that 18 KB:
 
 | Squeeze | Saves about | Line numbers still match? |
 |---|---|---|
-| Take out the docstrings too (the `"""..."""` explanations), each replaced with blank lines | 4.3 KB | yes |
+| Take out the docstrings too, each replaced with blank lines: **done** (the Game of Life didn't fit without it) | 4.3 KB | yes |
 | Indent with 1 space, not 4 | 1.9 KB | yes |
 | Short names (`draw_scroller` to `a`): only our own; the micro:bit's (`display`, `i2c`, `pin19`) and Python's can't change | about 2 KB (4.1 KB of names in all: 198 names, used 1,022 times) | yes, but errors name `a`, not `draw_scroller` |
 | Join lines with `;` | a little more | no |
 
-The first two would take it to about 12 KB and change nothing you'd notice, so do those first; short names
-only if that's still not enough; joining lines never (errors on the LEDs, like "line 103", must point at the
-right line in the file). There's a ready-made tool, python-minifier (`pip install python-minifier`), but
-our own few lines in `microbit_flash.py` (it already takes comments out with Python's tokenizer) can do the
-first two and keep every line where it was.
+The first two change nothing you'd notice, so they come first: docstrings are done, 1-space indents are next
+if it's needed; short names only if that's still not enough; joining lines never (errors on the LEDs, like
+"line 103", must point at the right line in the file). There's a ready-made tool, python-minifier (`pip install
+python-minifier`), but our own few lines in `microbit_flash.py` (Python's tokenizer, which it already uses) do
+it and keep every line where it was.
+
+**Two flashing hiccups it copes with:** now and then Windows fails partway through copying (`[Errno 22] Invalid
+argument`), and the board, given half a program, shows 506. A whole copy puts that right, so the script waits
+for the drive and copies once more. And sometimes the drive comes back too quickly to be seen going (straight
+after a failed flash): then it still looks for `FAIL.TXT`, and says it couldn't see the restart rather than
+calling it a failure.
 
 ## The .bat files
 

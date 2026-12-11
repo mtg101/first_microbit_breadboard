@@ -105,15 +105,15 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 
 It's a **demo**, for showing off at the club: "Catford Coding Club" across the top, and an effect under it.
 **B** goes on to the next effect, **A** back to the one before, round and round. Three are just for show,
-four show what the micro:bit's sensors are sensing, and one is for fun:
+four show what the micro:bit's sensors are sensing, and two are for fun:
 
 | 1. The scroller | 2. The cube | 3. The starfield |
 |---|---|---|
 | ![Big letters scrolling along a wave](diagrams/oled_demo.webp) | ![A wireframe cube spinning in 3D](diagrams/oled_cube.webp) | ![Stars streaming past, the near ones faster](diagrams/oled_stars.webp) |
 | **4. The temperature** | **5. The sound** | **6. The tilt** |
 | ![A thermometer, the mercury rising to 21 °C](diagrams/oled_temperature.webp) | ![A microphone, and a sound wave scrolling across](diagrams/oled_sound.webp) | ![A marble rolling round a tray](diagrams/oled_tilt.webp) |
-| **7. The light** | **8. The Matrix** | |
-| ![A sun whose rays shrink as it gets dark, the whole screen dimming](diagrams/oled_light.webp) | ![Mirrored characters raining down in columns, trails fading](diagrams/oled_matrix.webp) | |
+| **7. The light** | **8. The Matrix** | **9. The Game of Life** |
+| ![A sun whose rays shrink as it gets dark, the whole screen dimming](diagrams/oled_light.webp) | ![Mirrored characters raining down in columns, trails fading](diagrams/oled_matrix.webp) | ![Cells living, dying and being born](diagrams/oled_life.webp) |
 
 - **The screens here are two-colour:** the top 16 rows (2 of the 8 pages) are yellow, the other 48 blue. The
   colour is built into the screen: the program just lights dots, and the dots in the top strip come out yellow.
@@ -173,6 +173,23 @@ The sensor effects:
   dots**: the head and the two behind it all their dots, then half (a checkerboard), and the very end a
   quarter. The characters are drawn **mirrored** (as in the film), and a few change at random every step.
   About 22 ms a step to draw on the micro:bit: full speed.
+- The **Game of Life**: John Conway's, from 1970. A world of cells, each alive or dead; each generation, a
+  cell counts its 8 neighbours: a live one with 2 or 3 lives on (fewer: lonely, more: crowded, and it dies),
+  and a dead one with exactly 3 comes alive. Out of four rules come gliders walking across the world,
+  blinkers, and things that grow and grow. **Touch the logo for a new world** (about one cell in three alive,
+  at random).
+  - The cells are 4×4 dots (drawn 3×3, so there's a gap), so the world is 32 by 12: 384 cells. Single dots would
+    be 6,144 cells, far too many to work out in micro:bit Python.
+  - The world **wraps round**: off the right, back on the left; off the bottom, back at the top. It's kept with a
+    border of copies of the far side, so every cell has 8 neighbours and nothing needs checking for edges.
+    So the world is doughnut-shaped, like plenty of 8-bit game worlds (fly off one side, come back on the
+    other). It's why dots sometimes **appear from nowhere at an edge**: their neighbours are on the far edge.
+  - Counting neighbours quickly: along a row, it keeps the totals of the 3 columns of 3 round a cell, so moving
+    on one cell adds up only 1 new column. That took a generation from 56 ms to 31.
+  - A generation every 3 steps (about 6 a second, easier to watch), drawn on the step after, so no step has
+    to do both. If it gets stuck (all gone, or only still lifes and blinkers) for 30 generations, or after
+    500, a new world.
+  - The preview checks the rules: a blinker flips and back, and a glider wraps round from one corner to the other.
 - The effects drawn dot by dot (the cube, the stars, the sensors) only draw a few hundred dots a step, and
   upright lines a byte (8 dots) at a time, so they run smoothly on the real micro:bit.
 - **No compass.** One was tried (2026-12-11, see the devlog) and dropped: the magnetometer is pulled about by
