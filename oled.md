@@ -81,6 +81,19 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
   missed, and the next picture tries again.
 - **The real fix is a firm connection:** the pins pushed fully home and upright, jumpers that grip, or soldering
   the two pins (2.54 mm apart: a beginner's soldering job).
+- **And sometimes a 10-second freeze (2026-12-11):** now and then the screen stops for 10 seconds or more, then
+  carries on. Timing every step on the board caught one: drawing took its usual 18 ms, but sending that picture
+  took 13.3 seconds, and then got through. Once in 2,100 steps (worst otherwise: 156 ms), with nobody touching
+  it. The answer is in the micro:bit's I2C code (CODAL's `NRF52I2C.cpp`, under MicroPython): when a send starts
+  but never finishes, it waits about **10 seconds**, then up to another second for the bus to stop, clears the
+  bus, and reports an error; `show()`'s retry then sends the picture again, and that works. A send that never
+  finishes usually means a wire glitched partway through, which fits the loose pins. (When the screen just
+  doesn't answer, as with the ENODEV above, the error comes straight back: it's the stuck-partway kind that
+  costs 10 seconds.)
+  - Python can't shorten that wait: it's fixed when MicroPython is built (only our own build could change it).
+  - Slower I2C might glitch less, but the demo would drop from about 17 steps a second to about 7.
+  - So: expect the odd pause until the connection is firm. This is from the driver's source and one measured
+    freeze whose length matches it; a freeze hasn't been caught in the act of raising the error.
 
 ## Parts
 
@@ -91,16 +104,16 @@ pins 19 and 20. Wired to 13 and 14, the program scrolls "No OLED". Found on 2026
 ## What the program does
 
 It's a **demo**, for showing off at the club: "Catford Coding Club" across the top, and an effect under it.
-**B** goes on to the next effect, **A** back to the one before, round and round. Three are just for show, and
-four show what the micro:bit's sensors are sensing:
+**B** goes on to the next effect, **A** back to the one before, round and round. Three are just for show,
+four show what the micro:bit's sensors are sensing, and one is for fun:
 
 | 1. The scroller | 2. The cube | 3. The starfield |
 |---|---|---|
 | ![Big letters scrolling along a wave](diagrams/oled_demo.webp) | ![A wireframe cube spinning in 3D](diagrams/oled_cube.webp) | ![Stars streaming past, the near ones faster](diagrams/oled_stars.webp) |
 | **4. The temperature** | **5. The sound** | **6. The tilt** |
 | ![A thermometer, the mercury rising to 21 °C](diagrams/oled_temperature.webp) | ![A microphone, and a sound wave scrolling across](diagrams/oled_sound.webp) | ![A marble rolling round a tray](diagrams/oled_tilt.webp) |
-| **7. The light** | | |
-| ![A sun whose rays shrink as it gets dark, the whole screen dimming](diagrams/oled_light.webp) | | |
+| **7. The light** | **8. The Matrix** | |
+| ![A sun whose rays shrink as it gets dark, the whole screen dimming](diagrams/oled_light.webp) | ![Mirrored characters raining down in columns, trails fading](diagrams/oled_matrix.webp) | |
 
 - **The screens here are two-colour:** the top 16 rows (2 of the 8 pages) are yellow, the other 48 blue. The
   colour is built into the screen: the program just lights dots, and the dots in the top strip come out yellow.
@@ -146,11 +159,20 @@ The sensor effects:
   - **It needs a fair bit of light:** an ordinary dimly lit room reads 0 (so the screen dims, which is fair).
     To demo it, **shine a phone torch on the top of the LEDs**: the number jumps up and the sun shines.
   - **Only the top two rows of LEDs sense light** (on the V2): covering the bottom rows changes nothing.
-  - **The LEDs go off during this effect.** At first the program showed a happy face on them every step, and
-    the sensor read 0 nearly always, with the odd wild reading: the LEDs are the sensor, and showing a picture
-    on them every step kept it from getting a reading. Even shown just once, a hand over the face bounced its
-    light back into them, so covering them made the reading go *up*. Now the face only changes when it has to,
-    and the LEDs are off while the light's being read.
+  - **Showing a face on the LEDs:** at first the program showed a happy face on them every step, and the sensor
+    read 0 nearly always, with the odd wild reading: the LEDs are the sensor, and showing a picture on them
+    every step kept it from getting a reading. Now the face only changes when it has to. For a while the LEDs
+    also went off during this effect: even shown just once, a hand over the face bounced its light back into
+    them, so covering them made the reading go *up*. But with a phone torch, the way it's demoed, the face makes
+    no difference (tried 2026-12-11), so the face stays on. Covering it with a hand may still read a little
+    high.
+- The **Matrix**: code raining down, as in the film's titles (blue, not green: it's what the screen does).
+  21 columns of characters, one character per page (8 rows), so each drop falls a whole character at a time,
+  as in the film. Each column has a drop: its head moves down a row every 1 to 4 steps with a new character, and
+  its trail (3 to 9 long) fades behind it. The screen has only one shade, so **fading is done by lighting fewer
+  dots**: the head and the two behind it all their dots, then half (a checkerboard), and the very end a
+  quarter. The characters are drawn **mirrored** (as in the film), and a few change at random every step.
+  About 22 ms a step to draw on the micro:bit: full speed.
 - The effects drawn dot by dot (the cube, the stars, the sensors) only draw a few hundred dots a step, and
   upright lines a byte (8 dots) at a time, so they run smoothly on the real micro:bit.
 - **No compass.** One was tried (2026-12-11, see the devlog) and dropped: the magnetometer is pulled about by

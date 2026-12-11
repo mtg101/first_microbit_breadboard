@@ -40,8 +40,10 @@ program now retries rather than stopping.
       wave jump when you clap, and does the marble roll downhill? (If not, flip `TILT_X` or `TILT_Y`.) The light
       effect works (a dim room reads 0; a phone torch makes it jump). Worth tuning `1 + level * 4` in `draw_light`
       in a brighter room, from the light levels serial prints.
-- [ ] More effects? The program's nearly full: about 16 KB of the 20 KB, even without its comments. Ideas, if room
-      can be made: bouncing balls, the Game of Life, falling letters. The logo's free now, for something (kick the
+- [ ] More effects? The program's nearly full: 18 KB of the 20 KB, even without its comments (room for about
+      one more). If it's needed, the flash script can squeeze more out: the README's "If a program outgrows even
+      that" (docstrings and indents first: down to about 12 KB). Ideas, if room
+      can be made: bouncing balls, the Game of Life. The logo's free now, for something (kick the
       marble? scatter the stars?). Two-micro:bit ideas for the club: a radio "hot or cold" signal-strength meter. Whole-screen ones (plasma, fire) would be too slow.
 - [ ] MakeCode and the demo: the MakeCode OLED extension draws letter by letter, too slowly for the effects, so
       the MakeCode version shows the same sensors in words instead. Worth a simple moving MakeCode demo?

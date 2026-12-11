@@ -4,8 +4,8 @@ of what the screen would show.
     python tools/oled_preview.py
 
 writes a moving picture of each of the demo's effects, about three seconds of each, in diagrams/: oled_demo.webp
-(the scroller), oled_cube.webp, oled_stars.webp, oled_temperature.webp, oled_sound.webp, oled_tilt.webp
-and oled_light.webp. The pretend micro:bit is at 21 C, hears quiet talking and then loud claps, is tilted round
+(the scroller), oled_cube.webp, oled_stars.webp, oled_temperature.webp, oled_sound.webp, oled_tilt.webp,
+oled_light.webp and oled_matrix.webp. The pretend micro:bit is at 21 C, hears quiet talking and then loud claps, is tilted round
 in a circle, and goes from bright light to dark and back. It also checks: B and A go on and back through the
 effects (round and round), every effect has the same title, the thermometer rises to the reading, the sound wave
 stays on the screen, the marble rolls and stays in its tray, the screen dims in the dark and is back to full
@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = ROOT / "micropython" / "oled.py"
 PINS = ("pin19", "pin20")   # SCL, SDA
 EFFECT_OUT = [ROOT / "diagrams" / f"oled_{name}.webp" for name in ("demo", "cube", "stars", "temperature", "sound",
-                                                                   "tilt", "light")]
+                                                                   "tilt", "light", "matrix")]
 FRAMES = 50
 YELLOW, BLUE = (255, 214, 0), (143, 216, 255)   # two-colour screens: the top 16 rows yellow, the rest blue
 ARGS = {0x21: 2, 0x22: 2, 0xD5: 1, 0xA8: 1, 0xD3: 1, 0x8D: 1, 0x20: 1, 0xDA: 1, 0x81: 1, 0xD9: 1, 0xDB: 1}
@@ -245,7 +245,7 @@ def main():
     assert 1 + r <= x <= 126 - r and 17 + r <= y <= 62 - r, "the marble should stay in its tray"
     assert len({str(f[2:]) for f in movies[5]}) > FRAMES * 2 // 3, "the marble should roll"
     full = ends[0]["FULL"]
-    assert all(c == full for b in brightness[:6] for c in b), "only the light effect should dim the screen"
+    assert all(c == full for i, b in enumerate(brightness) if i != 6 for c in b), "only the light effect should dim"
     assert min(brightness[6]) < 20 and max(brightness[6]) == 255, "the light effect: dim in the dark, bright in light"
     screen, names = run(program, 22, b_held=lambda n: n % 2 == 0 and n < 12, a_held=lambda n: n == 19)
     assert names["effect"] == 5 and screen.contrast == full, "leaving the light effect: full brightness again"

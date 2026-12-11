@@ -14,6 +14,8 @@ import random
 #   5. a sound wave from the microphone, scrolling across
 #   6. a marble in a tray: tilt the micro:bit to roll it about (the accelerometer)
 #   7. a sun for the light level (the LEDs can sense light), and the screen dims in the dark
+# and one for fun:
+#   8. the Matrix: green-screen code raining down, as in the film (well, blue)
 # B goes on to the next effect, A back to the one before (round and round).
 # Needs a micro:bit V2 (the microphone).
 # Only pins 19 and 20 work: today's MicroPython ignores other pins given to i2c.init (see oled.md).
@@ -486,7 +488,62 @@ def draw_light(t):
     text("Light", 60, 6)
 
 
-EFFECTS = (draw_scroller, draw_cube, draw_stars, draw_temperature, draw_sound, draw_tilt, draw_light)
+# The Matrix. ----------------------------------------------------------------------------------------------------
+# Columns of characters raining down, like the film's titles. The characters sit on the pages, one per page (8 rows
+# tall), so each drop falls a whole character at a time: just as in the film. 21 columns of 6 dots, 6 rows.
+COLS = WIDTH // 6
+ROWS = PAGES - 2
+# The character in each place (column by column, top to bottom): any from "!" to "~". A few change every step.
+rain = bytearray(COLS * ROWS)
+for i in range(COLS * ROWS):
+    rain[i] = random.randint(33, 126)
+# The screen has only one shade, so a trail fades by lighting fewer of its dots: the head and the two characters
+# behind it all of them, then half (every other dot, a checkerboard), and the very end a quarter.
+FULL_DOTS = (0xFF, 0xFF)
+HALF_DOTS = (0x55, 0xAA)
+QUARTER_DOTS = (0x11, 0x44)
+
+
+def new_drop(top=-5):
+    """A drop: [its head's row (a little above the screen, so they don't all arrive at once), how many steps it
+    waits between moves (slow drops and fast ones), how long its trail is, steps since it last moved]."""
+    return [random.randint(top, 0), random.randint(1, 4), random.randint(3, 9), 0]
+
+
+drops = [new_drop(-5) for _ in range(COLS)]
+for drop in drops:
+    drop[0] += random.randint(0, ROWS + 4)   # to start with, all down the screen: busy straight away
+
+
+def draw_matrix(t):
+    """Effect 8: the Matrix. Each column has a drop: its head moves down a row every few steps, with a new
+    character each time, and its trail fades behind it. Once the whole trail is off the bottom, a new drop starts
+    above the top. The characters are drawn mirrored, as in the film."""
+    clear_blue()
+    for _ in range(3):                           # a few characters change anyway: the code's always flickering
+        rain[random.randint(0, COLS * ROWS - 1)] = random.randint(33, 126)
+    for c in range(COLS):
+        drop = drops[c]
+        drop[3] += 1
+        if drop[3] >= drop[1]:
+            drop[3] = 0
+            drop[0] += 1
+            if drop[0] - drop[2] >= ROWS:        # all of it gone off the bottom: start again
+                drop = drops[c] = new_drop()
+            elif 0 <= drop[0] < ROWS:
+                rain[c * ROWS + drop[0]] = random.randint(33, 126)   # a new character at the head
+        head, _, trail, _ = drop
+        x = c * 6 + 2                            # + 1 for the page's 0x40, + 1 to put the 126 dots in the middle
+        for row in range(max(0, head - trail + 1), min(head, ROWS - 1) + 1):
+            age = head - row                     # 0: the head, 1: just behind it, and so on
+            mask = FULL_DOTS if age < 3 else HALF_DOTS if age < trail - 1 else QUARTER_DOTS
+            n = (rain[c * ROWS + row] - 32) * 5
+            page = demo_pages[row + 2]
+            for col in range(5):
+                page[x + col] = FONT[n + 4 - col] & mask[col & 1]     # 4 - col: mirrored
+
+
+EFFECTS = (draw_scroller, draw_cube, draw_stars, draw_temperature, draw_sound, draw_tilt, draw_light, draw_matrix)
 
 
 # Round and round. ----------------------------------------------------------------------------------------------
@@ -514,15 +571,12 @@ while True:
         # The screen didn't answer, even after 3 tries: a loose wire? Carry on, and try again next time.
         misses += 1
         print("The screen didn't answer:", misses, "times")
-    # The LEDs: a happy face while the screen answers, a confused one when it doesn't. But off for the light
-    # effect: the LEDs are also the light sensor, and a hand over them bounced the face's own light back into them.
-    # And only changed when it needs to: showing a picture every step kept the sensor from getting a reading.
-    now = "off" if EFFECTS[effect] is draw_light else "happy" if ok else "confused"
+    # The LEDs: a happy face while the screen answers, a confused one when it doesn't. Only changed when it needs
+    # to: the LEDs are also the light sensor, and showing a picture every step kept it from getting a reading.
+    # The face stays on for the light effect too: with a phone torch shining on it, the face doesn't matter.
+    now = "happy" if ok else "confused"
     if now != face:
-        if now == "off":
-            display.clear()
-        else:
-            display.show(Image.HAPPY if ok else Image.CONFUSED)
+        display.show(Image.HAPPY if ok else Image.CONFUSED)
         face = now
 
     sleep(10)   # as fast as it goes (about 17 steps a second)

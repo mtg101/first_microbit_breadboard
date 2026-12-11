@@ -18,6 +18,37 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: The Matrix
+
+An eighth effect, for fun (and for the grown-ups: none of the students will get it): the Matrix's falling code.
+21 columns of mirrored characters, each column with a drop whose head falls a character at a time and whose trail
+fades behind it. With one shade of blue, fading means lighting fewer dots: all of them near the head, then half
+(a checkerboard), then a quarter at the very end. The first go was too sparse: new drops started up to 12 rows
+above a screen only 6 rows tall, so most of the time they were out of sight. Starting them just above, and the
+first ones scattered all down the screen, filled it.
+
+![The Matrix effect, from the pretend screen](media/2026-12-11-oled-matrix.webp)
+
+- **Space is getting tight:** the program is now 27.7 KB with its comments, and 18 KB without them, of the
+  micro:bit's 20 KB of file space. The flash script takes the comments out when it has to, but there isn't
+  room for many more effects. (The copy of the flash script in `C:\bin` turned out to be a version behind,
+  without the comment stripping: brought up to date.)
+- 22 ms a step to draw on the micro:bit, like the scroller: full speed.
+- **The light effect keeps the face now.** The LEDs used to go off during it, because a hand over the happy
+  face bounced its light back into the LEDs (which are also the light sensor). Tried with the face on and a
+  phone torch, the way it's demoed: no difference. So the face stays on.
+
+## 2026-12-11: The 10-second freeze
+
+Now and then the OLED froze for 10 seconds or more, then carried on as if nothing had happened. Timing every
+step of all seven effects on the board, 2,100 steps, caught one: 18 ms to draw, as usual, and **13.3 seconds**
+to send that picture to the screen, which got there in the end. The micro:bit's own I2C code explains the
+number: a send that starts but never finishes gets about 10 seconds to finish, then up to a second more to stop,
+then the bus is cleared and it's an error, and `show()`'s retry sends it again. A send stuck partway is most
+likely a glitch on the loose Hammer Header pins. Python can't shorten the wait (it's built into MicroPython), so
+the fix is the firm connection already in the plan; until then, the odd pause. Lesson: a hang that ends by
+itself is often a timeout, and the length of the hang is a clue to which one.
+
 ## 2026-12-11: A compass, tried and dropped
 
 The last sensor: effect 8 was a compass. A compass rose with N, E, S and W turns as the micro:bit turns, the
