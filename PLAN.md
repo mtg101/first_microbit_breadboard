@@ -11,20 +11,20 @@ with its diagram, its MicroPython program and its MakeCode version; how the Make
 
 ## 1. LED: finish the MakeCode version
 
-- [ ] **Russell:** flash the MakeCode version and try it on the breadboard.
+- [ ] **Kuro:** flash the MakeCode version and try it on the breadboard.
 - [ ] Download its `.hex` into `hex/`.
 
 ## 2. LED strips: build it
 
 Strip 1, the breadboard LED and the logo work (MicroPython). Still to do:
-- [ ] **Russell:** wire strip 2 (data on pin 8) and try B on it.
-- [ ] **Russell:** import `makecode/strips.mkcd`: does the NeoPixel extension come in, and are the blocks clean?
+- [ ] **Kuro:** wire strip 2 (data on pin 8) and try B on it.
+- [ ] **Kuro:** import `makecode/strips.mkcd`: does the NeoPixel extension come in, and are the blocks clean?
 - [ ] A photo of the real thing, `photos/strips_real.jpg`, on strips.md.
 - [ ] Share the MakeCode project; the link in the README and strips.md. Its `.hex` in `hex/`.
 
 ## 3. LED strips: more
 
-- [ ] **Russell:** try the chaser, scanner and twinkle on the real strips. Then the MakeCode version of all the
+- [ ] **Kuro:** try the chaser, scanner and twinkle on the real strips. Then the MakeCode version of all the
       patterns: are the blocks clean, and do the chaser, scanner, twinkle and sound meter work?
 
 ## 4. OLED screen ([oled.md](oled.md)): try it
@@ -33,14 +33,14 @@ The MicroPython version works on 19 and 20, with Hammer Header pins; but they si
 board's holes, and a wobble made the screen stop answering (oled.md, "How the Hammer Headers went"). The
 program now retries rather than stopping.
 
-- [ ] **Russell:** a firm connection on 19 and 20: the pins pushed fully home and upright, jumpers that grip,
+- [ ] **Kuro:** a firm connection on 19 and 20: the pins pushed fully home and upright, jumpers that grip,
       or solder the two pins (a good first soldering job). Or a breakout with 19 and 20 fitted, or a
       Qwiic/STEMMA QT socket, for the new micro:bit.
-- [ ] **Russell:** the demo looks right on the real screen (a proper 1990s scroller). Still to check: do A, B and
+- [ ] **Kuro:** the demo looks right on the real screen (a proper 1990s scroller). Still to check: do A, B and
       the logo go to the readings, and A and B together back to the demo?
 - [ ] MakeCode and the demo: the MakeCode OLED extension draws letter by letter and has no big letters or wave,
       so the demo is MicroPython only for now. Worth a simpler MakeCode demo for the students?
-- [ ] **Russell:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
+- [ ] **Kuro:** import `makecode/oled.mkcd`: does the OLED extension come in, are the blocks clean, and does
       it work? (The extension's name in the `.mkcd`, `SSD1306_OLED`, is a guess from its `pxt.json`.)
 - [ ] A photo, `photos/oled_real.jpg`, on oled.md: the demo running would be a good one.
 - [ ] Then with the strips: show each strip's pattern on the screen, and the sound bar driving the strips.

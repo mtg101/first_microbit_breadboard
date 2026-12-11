@@ -116,7 +116,7 @@ software takes a setting without complaint, check it actually used it.
 
 ## 2026-12-08: The OLED's pins, the right way round
 
-Russell's OLEDs have their pins in the order VCC, GND, SCL, SDA, left to right; the diagrams had GND first, the
+Kuro's OLEDs have their pins in the order VCC, GND, SCL, SDA, left to right; the diagrams had GND first, the
 other common order. Wiring power the wrong way round can kill the screen, so the diagrams (and the OLED
 pictures further down this log) now show VCC first: 3V to VCC, 0V to GND.
 
@@ -134,7 +134,7 @@ sound and falling back over about a second. In silence a meter is just dark, and
 the first LED always glows dim green: it's listening.
 
 On the real strip it jumped for a clap but hardly moved for a shout. So the program printed the microphone's
-readings, and Claude read them off the USB serial port while Russell went quiet, talked, shouted and clapped: a
+readings, and Claude read them off the USB serial port while Kuro went quiet, talked, shouted and clapped: a
 quiet room 0, talking 6 to 17, shouting about 30, a clap 60 to 180. The guess of 160 for a full bar was far too
 high (it had assumed talking would be 50 to 150). At 48, evenly spread, a shout was fine but talking only
 brightened the first LED; so each LED now has its own level, bunched up at the quiet end (1, 3, 7, 12, 19, 27,

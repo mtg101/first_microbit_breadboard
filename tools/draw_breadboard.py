@@ -118,7 +118,7 @@ OLED = {
     "leds": [],
     "strips": [],
     "oleds": [
-        # Russell's OLEDs, left to right: VCC, GND, SCL, SDA. Others have GND first: check the labels on yours.
+        # Our OLEDs, left to right: VCC, GND, SCL, SDA. Others have GND first: check the labels on yours.
         {"label": "OLED 128×64 (SSD1306)", "row": "a", "first_col": 21, "pins": ["VCC", "GND", "SCL", "SDA"],
          "screen": ["micro:bit + OLED", "A pressed: 3", "B: held", "Logo: -", "Temp: 21 C"]},
     ],
