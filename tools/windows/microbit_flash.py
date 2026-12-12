@@ -30,7 +30,9 @@ under their own names, in the same file system.
 
 Too big? The file system has about 20 KB, for all the files together. If they don't fit, the Python
 files are flashed without their comments (the files on the PC keep them): every line stays where it was,
-blank where a comment was, so the line numbers in error messages still match the file. Still too big, and
+blank where a comment was, so the line numbers in error messages still match the file. They're also
+indented with tabs instead of spaces (a tab is 1 byte, 4 spaces are 4; Python only needs indents to be
+consistent). Still too big, and
 their docstrings (the explanations in triple quotes at the top of functions) come out too, the same way:
 their lines left blank. Strings that are part of the code (like a song.py's SONG = ...) are never touched.
 
@@ -38,6 +40,7 @@ Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 o
 The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
 """
 
+import ast
 import io
 import os
 import string
@@ -133,11 +136,61 @@ def without_docstrings(script):
             continue                              # shares a line with something else: leave it
         after = real[n + 2] if n + 2 < len(real) else None
         only = n and real[n - 1].type == tokenize.INDENT and (after is None or after.type in (tokenize.DEDENT, tokenize.ENDMARKER))
+        indent = lines[row - 1][:col]             # the docstring's indent (spaces or tabs)
         for r in range(row - 1, end_row):
             lines[r] = ""
         if only:
-            lines[row - 1] = " " * col + "pass"
+            lines[row - 1] = indent + "pass"
     return "\n".join(lines).encode("utf-8")
+
+
+def tabbed(how):
+    """how(), then indented with tabs."""
+    return lambda script: with_tabs(how(script).decode("utf-8")).encode("utf-8")
+
+
+def with_tabs(text):
+    """The program indented with a tab for each level instead of spaces (a tab is 1 byte; 4 spaces are 4).
+    Python's own tokenizer finds each line's level, so it works whatever the indent was (4 spaces, 2...).
+    Lines inside a string that runs over several lines are left alone: their spaces are part of the text.
+    Every line stays where it was. Returns the text unchanged if the result isn't the same program."""
+    lines = text.split("\n")
+    depth = 0
+    new_line = True
+    level = {}           # line number -> its level, for the first line of each statement
+    carried_on = {}      # line number -> its level, for the other lines of a statement (inside brackets)
+    inside_string = set()
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.INDENT:
+            depth += 1
+        elif token.type == tokenize.DEDENT:
+            depth -= 1
+        elif token.type == tokenize.NEWLINE:
+            new_line = True
+        elif token.type not in (tokenize.NL, tokenize.COMMENT, tokenize.ENDMARKER):
+            row = token.start[0]
+            if token.type == tokenize.STRING and token.end[0] > row:
+                inside_string.update(range(row + 1, token.end[0] + 1))
+            if new_line:
+                level[row] = depth
+                new_line = False
+            elif row not in level:
+                carried_on.setdefault(row, depth + 1)
+    for n in range(len(lines)):
+        row = n + 1
+        if row in inside_string or not lines[n].strip():
+            continue
+        if row in level:
+            lines[n] = "\t" * level[row] + lines[n].lstrip(" \t")
+        elif row in carried_on:
+            lines[n] = "\t" * carried_on[row] + lines[n].lstrip(" \t")
+    tabbed = "\n".join(lines)
+    try:
+        if ast.dump(ast.parse(tabbed)) == ast.dump(ast.parse(text)):
+            return tabbed
+    except SyntaxError:
+        pass
+    return text
 
 
 def chunks_needed(name, script):
@@ -323,13 +376,14 @@ def main(args):
     try:
         hex_text = build_hex(runtime_lines, files)
     except TooBig as e:
-        print("Too big with comments ({}), so flashing without them. Line numbers still match.".format(e))
-        files = strip(without_comments)
+        print("Too big with comments ({}), so flashing without them, indented with tabs. Line numbers still "
+              "match.".format(e))
+        files = strip(tabbed(without_comments))
         try:
             hex_text = build_hex(runtime_lines, files)
         except TooBig as e:
             print("Still too big ({}), so without docstrings too. Line numbers still match.".format(e))
-            files = strip(without_docstrings)
+            files = strip(tabbed(without_docstrings))
             hex_text = build_hex(runtime_lines, files)
     to_board = folder is None
     if to_board:

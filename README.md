@@ -78,8 +78,9 @@ The script reads that, so a failed flash can't pass for a good one. It also wait
 first: flashing again while it's still coming back from the last flash is what causes a 506.
 
 **Too big?** MicroPython's file system has about 20 KB for the program. One that doesn't fit is flashed without
-its comments (the file keeps them), and the script says so. Each comment leaves a blank line, so line numbers in
-error messages still match the file. Still too big, and its docstrings (the `"""..."""` explanations at the top
+its comments (the file keeps them) and indented with tabs instead of spaces (1 byte a level instead of 4), and
+the script says so. Each comment leaves a blank line, so line numbers in error messages still match the file.
+Still too big, and its docstrings (the `"""..."""` explanations at the top
 of functions) come out too, the same way: their lines left blank (and a `pass` where a docstring was all a
 function had). If the program doesn't fit even then, it says so and stops before copying anything. In VS Code that looks like nothing happening: see the extension's output (Output tab, microdot).
 
@@ -89,12 +90,12 @@ function had). If the program doesn't fit even then, it says so and stops before
 | Squeeze | Saves about | Line numbers still match? |
 |---|---|---|
 | Take out the docstrings too, each replaced with blank lines: **done** (the Game of Life didn't fit without it) | 4.3 KB | yes |
-| Indent with 1 space, not 4 | 1.9 KB | yes |
+| Indent with a tab, not 4 spaces (as small as 1 space, and looks the same in an editor): **done** (2026-12-12, for Techno:bit's player) | 1.9 KB | yes |
 | Short names (`draw_scroller` to `a`): only our own; the micro:bit's (`display`, `i2c`, `pin19`) and Python's can't change | about 2 KB (4.1 KB of names in all: 198 names, used 1,022 times) | yes, but errors name `a`, not `draw_scroller` |
 | Join lines with `;` | a little more | no |
 
-The first two change nothing you'd notice, so they come first: docstrings are done, 1-space indents are next
-if it's needed; short names only if that's still not enough; joining lines never (errors on the LEDs, like
+The first two change nothing you'd notice, so they come first, and both are done; short names only if that's
+still not enough; joining lines never (errors on the LEDs, like
 "line 103", must point at the right line in the file). There's a ready-made tool, python-minifier (`pip install
 python-minifier`), but our own few lines in `microbit_flash.py` (Python's tokenizer, which it already uses) do
 it and keep every line where it was.
@@ -117,8 +118,8 @@ Windows can find. Two tiny batch files fix that by passing everything on to Pyth
   [microbit_flash.py](tools/windows/microbit_flash.py) does uflash's job with the MicroPython named at its top
   (now `micropython-microbit-v2.1.2.hex`). It's for the micro:bit V2 only. The old line is in the `.bat` as a
   comment, to undo. It can flash more than one file: `py C:\bin\microbit_flash.py main.py song.py` puts the
-  first on as `main.py` and the rest under their own names, stripping comments from all the `.py` files if they
-  don't fit together.
+  first on as `main.py` and the rest under their own names, stripping comments from all the `.py` files (and indenting them with
+  tabs) if they don't fit together.
 
 The live copies are in `C:\bin`, which is on the PATH. Copies are kept in [tools/windows/](tools/windows/) so
 they're in git; they serve every micro:bit project on the PC (Techno:bit too), so one day they may get a repo of

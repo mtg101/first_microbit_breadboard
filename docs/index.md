@@ -18,6 +18,23 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: Tabs instead of spaces when files don't fit
+
+When the files don't fit, the flash script now also indents them with tabs instead of spaces, on top of taking
+the comments out. Python only needs the indents to be consistent, and a tab is 1 byte where 4 spaces are 4.
+Techno:bit's player needed it: its code sits 5-7 levels deep, so a third of it, without comments, was spaces at
+the starts of lines. Tabs saved 3.7 KB of its 15.5 KB.
+
+The level of each line comes from Python's own tokenizer, so it works whatever the indent was (4 spaces, 2...);
+lines inside a string that runs over several lines are left alone, and every line stays where it was. If the
+result isn't the same program (checked by parsing both), the file keeps its spaces. Also fixed on the way: when
+taking a docstring out leaves a function empty, the `pass` that takes its place now gets the docstring's own
+indent (it used to be spaces, which would have clashed with tabs).
+
+Checked: a file that fits gives byte for byte the same hex as before; the Techno:bit player goes on with tabs
+and is the same program; a made-up 40 KB file indented with 2 spaces, which needed its docstrings out too, still
+runs, with every line in its place and a string's spaces kept.
+
 ## 2026-12-12: Flashing more than one file
 
 The flash script (`tools/windows/microbit_flash.py`, live in `C:\bin`) can now put more than one file on the
