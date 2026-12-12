@@ -226,7 +226,10 @@ def pack_file(name, script, first_number):
 def pack_files(files, space):
     """Pack the files [(name, contents), ...] into file system chunks, one after another. Chunks are
     numbered from 1 across all the files."""
-    files = [(name.encode("utf-8"), script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")) for name, script in files]
+    # Windows line endings become \n in Python files only: any other file (a song.bin) goes on byte for byte,
+    # because in a binary file a 13 is just a number, not a line ending.
+    files = [(name.encode("utf-8"), script.replace(b"\r\n", b"\n").replace(b"\r", b"\n") if name.endswith(".py")
+              else script) for name, script in files]
     # Too big for the space? Say so before numbering the chunks: a chunk's number is one byte, so past 255
     # chunks (about 32 KB) they can't even be numbered.
     needed = sum(chunks_needed(name, script) for name, script in files) * CHUNK_SIZE

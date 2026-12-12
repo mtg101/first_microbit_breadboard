@@ -18,6 +18,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: Binary files go on byte for byte
+
+A bug from adding more than one file: the script turned Windows line endings into plain ones in *every* file, so
+in a binary file (Techno:bit's compiled `song.bin`) any byte 13 became a 10. Techno:bit's player then read
+nonsense: 3 patterns instead of 16. Now only `.py` files get their line endings tidied; any other file goes on
+exactly as it is. Checked: a file holding every byte value from 0 to 255 reads back exactly from the hex, a `.py`
+with Windows line endings still loses its `\r`s, and a program on its own gives the same hex as before.
+
 ## 2026-12-12: Tabs instead of spaces when files don't fit
 
 When the files don't fit, the flash script now also indents them with tabs instead of spaces, on top of taking
