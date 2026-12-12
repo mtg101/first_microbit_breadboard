@@ -18,6 +18,23 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: Flashing more than one file
+
+The flash script (`tools/windows/microbit_flash.py`, live in `C:\bin`) can now put more than one file on the
+micro:bit: `py microbit_flash.py main.py song.py`. The first file goes on as `main.py`, as before; the others
+go on under their own names, in the same file system. Techno:bit needed it: its single-board player reads its
+tune from a `song.py` next to it.
+
+Comment stripping now looks at all the files together: before, it only stripped when `main.py` alone didn't
+fit, so a player that fitted on its own left no room for its song (the board said `ENOSPC`). Now, if the files
+don't all fit, every `.py` file loses its comments (then docstrings), line numbers kept as before. Strings that
+are part of the code, like a song's text, are never touched.
+
+Checked: with one file the hex is byte for byte what it was (300 sizes, and a real program), so flashing from VS
+Code hasn't changed; two files read back exactly from the hex (and with `main.py` ending exactly at a chunk's
+end); and on a board, Techno:bit's player (16.5 KB with comments) and its song (5 KB) went on in one go,
+comments stripped, and played.
+
 ## 2026-12-11: A spaceship, tried and dropped
 
 For a while, effect 2's spinning cube was a spaceship: a wireframe dart of my own (a nose, swept-back wings, a tail fin: 7

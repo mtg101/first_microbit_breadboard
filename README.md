@@ -116,7 +116,9 @@ Windows can find. Two tiny batch files fix that by passing everything on to Pyth
   its option to use another (`-r`) no longer works; uflash isn't updated any more.
   [microbit_flash.py](tools/windows/microbit_flash.py) does uflash's job with the MicroPython named at its top
   (now `micropython-microbit-v2.1.2.hex`). It's for the micro:bit V2 only. The old line is in the `.bat` as a
-  comment, to undo.
+  comment, to undo. It can flash more than one file: `py C:\bin\microbit_flash.py main.py song.py` puts the
+  first on as `main.py` and the rest under their own names, stripping comments from all the `.py` files if they
+  don't fit together.
 
 The live copies are in `C:\bin`, which is on the PATH. Copies are kept in [tools/windows/](tools/windows/) so
 they're in git; they serve every micro:bit project on the PC (Techno:bit too), so one day they may get a repo of

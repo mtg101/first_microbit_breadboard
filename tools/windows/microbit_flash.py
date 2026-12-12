@@ -1,7 +1,8 @@
 """Flash a MicroPython program onto a micro:bit V2, with the MicroPython of our choice.
 
 Usage:
-    py microbit_flash.py my_program.py              (flash it onto the micro:bit)
+    py microbit_flash.py my_program.py              (flash it onto the micro:bit, as main.py)
+    py microbit_flash.py my_program.py song.py      (more files go on too, under their own names)
     py microbit_flash.py my_program.py some_folder  (write micropython.hex into the folder instead)
     py microbit_flash.py                            (flash MicroPython on its own, no program)
 
@@ -24,10 +25,14 @@ for the drive to come back and looks for FAIL.TXT: "Flashed OK", or "Flash faile
 (and exit code 1, so VS Code shows it). It also waits for the drive to be ready before copying:
 copying while it's still coming back from the last flash is how a 506 happens.
 
-Too big? The file system has about 20 KB. A program that doesn't fit is flashed without its comments
-(the file on the PC keeps them): every line stays where it was, blank where a comment was, so the
-line numbers in error messages still match the file. Still too big, and its docstrings (the explanations in
-triple quotes at the top of functions) come out too, the same way: their lines left blank.
+More files: the first file always goes on as main.py; any others (a song.py, a module to import) go on
+under their own names, in the same file system.
+
+Too big? The file system has about 20 KB, for all the files together. If they don't fit, the Python
+files are flashed without their comments (the files on the PC keep them): every line stays where it was,
+blank where a comment was, so the line numbers in error messages still match the file. Still too big, and
+their docstrings (the explanations in triple quotes at the top of functions) come out too, the same way:
+their lines left blank. Strings that are part of the code (like a song.py's SONG = ...) are never touched.
 
 Only for the micro:bit V2 (MicroPython for V2 hex files, not "universal" V1+V2 ones).
 The main.py packing follows uflash (https://github.com/ntoll/uflash, MIT licence).
@@ -135,23 +140,23 @@ def without_docstrings(script):
     return "\n".join(lines).encode("utf-8")
 
 
-def pack_main_py(script, space):
-    """Pack the program into file system chunks, as a file called main.py (as uflash does)."""
-    script = script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+def chunks_needed(name, script):
+    """How many chunks a file takes: the first holds its header and the start, the rest 126 bytes each."""
+    first_size = CHUNK_SIZE - (3 + len(name)) - 1
+    return 1 + max(0, -(-(len(script) - first_size) // CHUNK_DATA_SIZE))
+
+
+def pack_file(name, script, first_number):
+    """Pack one file into file system chunks (as uflash does), numbered from first_number."""
     # The first chunk starts: 0xFE (a file starts here), where the file ends in its last chunk
-    # (filled in below), the name's length (7), and the name.
-    header = b"\xFE\xFF\x07main.py"
+    # (filled in below), the name's length, and the name.
+    header = b"\xFE\xFF" + struct.pack("B", len(name)) + name
     first_size = CHUNK_SIZE - len(header) - 1
-    # Too big for the space? Say so before numbering the chunks: a chunk's number is one byte, so past 255
-    # chunks (about 32 KB) they can't even be numbered.
-    needed = (1 + max(0, -(-(len(script) - first_size) // CHUNK_DATA_SIZE))) * CHUNK_SIZE
-    if needed > space:
-        raise TooBig("the program is too big for the file system ({} bytes of chunks, {} free)".format(needed, space))
     chunk = header + script[:first_size]
     script = script[first_size:]
     chunks = [bytearray(chunk + b"\xFF" * (CHUNK_SIZE - len(chunk)))]
     while script:
-        number = len(chunks) + 1              # chunks are numbered from 1
+        number = first_number + len(chunks)   # this chunk's number
         chunks[-1][-1] = number               # the previous chunk's last byte points to this one
         chunk = struct.pack("B", number - 1) + script[:CHUNK_DATA_SIZE]   # this one points back
         script = script[CHUNK_DATA_SIZE:]
@@ -159,12 +164,27 @@ def pack_main_py(script, space):
     end_offset = (len(chunk) - 1) % CHUNK_DATA_SIZE
     chunks[0][1] = end_offset
     if end_offset == 0:                       # the file ends exactly at a chunk's end: uflash
-        chunks[-1][-1] = len(chunks) + 1      # adds an empty chunk after it
-        chunks.append(bytearray(struct.pack("B", len(chunks)) + b"\xFF" * (CHUNK_SIZE - 1)))
+        number = first_number + len(chunks)   # adds an empty chunk after it
+        chunks[-1][-1] = number
+        chunks.append(bytearray(struct.pack("B", number - 1) + b"\xFF" * (CHUNK_SIZE - 1)))
+    return chunks
+
+
+def pack_files(files, space):
+    """Pack the files [(name, contents), ...] into file system chunks, one after another. Chunks are
+    numbered from 1 across all the files."""
+    files = [(name.encode("utf-8"), script.replace(b"\r\n", b"\n").replace(b"\r", b"\n")) for name, script in files]
+    # Too big for the space? Say so before numbering the chunks: a chunk's number is one byte, so past 255
+    # chunks (about 32 KB) they can't even be numbered.
+    needed = sum(chunks_needed(name, script) for name, script in files) * CHUNK_SIZE
+    if needed > space:
+        raise TooBig("too big for the file system ({} bytes of chunks, {} free)".format(needed, space))
+    chunks = []
+    for name, script in files:
+        chunks += pack_file(name, script, len(chunks) + 1)
     data = b"".join(bytes(c) for c in chunks)
     if len(data) > space:
-        raise TooBig("the program is too big for the file system ({} bytes of chunks, {} free)"
-                         .format(len(data), space))
+        raise TooBig("too big for the file system ({} bytes of chunks, {} free)".format(len(data), space))
     return data
 
 
@@ -190,15 +210,15 @@ def hex_records(address, data):
     return lines
 
 
-def build_hex(runtime_lines, script):
-    """MicroPython's hex with the program added in its file system."""
+def build_hex(runtime_lines, files):
+    """MicroPython's hex with the files [(name, contents), ...] added in its file system."""
     lines = [line.strip() for line in runtime_lines if line.strip()]
-    if not script:
+    if not files:
         return "\n".join(lines) + "\n"
     fs_start, fs_end, page_size = find_file_system(read_hex(lines))
     # The file system's last page is MicroPython's scratch page, marked with one 0xFD byte.
     scratch = fs_end - page_size
-    data = pack_main_py(script, scratch - fs_start)
+    data = pack_files(files, scratch - fs_start)
     added = hex_records(fs_start, data) + hex_records(scratch, b"\xFD")
     # Put the new lines before the last two (the start address and the end-of-file line), as
     # MicroPython's own build does with its layout table.
@@ -280,33 +300,45 @@ def main(args):
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, RUNTIME)) as f:
         runtime_lines = f.readlines()
-    script = b""
-    if args:
-        if not args[0].endswith(".py"):
-            raise ValueError("Python files must end in .py: " + args[0])
-        with open(args[0], "rb") as f:
-            script = f.read()
+    # A last argument that's a folder: write the hex there instead of flashing.
+    folder = None
+    if args and os.path.isdir(args[-1]):
+        folder = args[-1]
+        args = args[:-1]
+    # The files: the first goes on as main.py, any others under their own names.
+    files = []
+    for n, path in enumerate(args):
+        if n == 0 and not path.endswith(".py"):
+            raise ValueError("Python files must end in .py: " + path)
+        with open(path, "rb") as f:
+            name = "main.py" if n == 0 else os.path.basename(path)
+            if any(name == other for other, _ in files):
+                raise ValueError("two files would both be called " + name)
+            files.append((name, f.read()))
+
+    def strip(how):
+        """The files, with how() applied to the Python ones."""
+        return [(name, how(script) if name.endswith(".py") else script) for name, script in files]
+
     try:
-        hex_text = build_hex(runtime_lines, script)
+        hex_text = build_hex(runtime_lines, files)
     except TooBig as e:
-        print("Too big with its comments ({}), so flashing it without them. Line numbers still match.".format(e))
-        script = without_comments(script)
+        print("Too big with comments ({}), so flashing without them. Line numbers still match.".format(e))
+        files = strip(without_comments)
         try:
-            hex_text = build_hex(runtime_lines, script)
+            hex_text = build_hex(runtime_lines, files)
         except TooBig as e:
-            print("Still too big ({}), so without its docstrings too. Line numbers still match.".format(e))
-            script = without_docstrings(script)
-            hex_text = build_hex(runtime_lines, script)
-    to_board = len(args) < 2
+            print("Still too big ({}), so without docstrings too. Line numbers still match.".format(e))
+            files = strip(without_docstrings)
+            hex_text = build_hex(runtime_lines, files)
+    to_board = folder is None
     if to_board:
         # Wait for the drive to be ready: it may still be coming back from the last flash.
         if not wait_for(drive_ready, 15):
             raise IOError("Unable to find micro:bit. Is it plugged in?")
         folder = drive_ready()
-    else:
-        folder = args[1]
     target = os.path.join(folder, "micropython.hex")
-    what = os.path.basename(args[0]) if args else "MicroPython on its own"
+    what = " + ".join(os.path.basename(path) for path in args) if args else "MicroPython on its own"
     print("Flashing {} with {} to: {}".format(what, RUNTIME, target))
     if to_board:
         copy_hex(target, hex_text)
